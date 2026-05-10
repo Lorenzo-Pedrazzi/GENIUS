@@ -1,0 +1,136 @@
+@*
+  Email sollecito — invia via SMTP reale + registra Sollecito + audit.
+*@
+@inject IAppEmailSender Mail
+@inject IContrattiService Contratti
+@inject IPdfService PdfSvc
+
+<Overlay Open="Open" OnClose="OnClose" Size="full"
+         Title="Sollecito di pagamento"
+         Subtitle="@($"Template precompilato · {Cliente?.RagSoc} · {Contratto?.Tipo}")">
+    <Actions>
+        <Btn Kind="ghost"><ChildContent>Salva bozza</ChildContent></Btn>
+        <Btn Kind="ghost">
+            <IconContent><Icon Name="history" Size="12" /></IconContent>
+            <ChildContent>Template</ChildContent>
+        </Btn>
+    </Actions>
+    <ChildContent>
+        @if (Cliente is not null && Contratto is not null)
+        {
+            <div class="eb-mail">
+                <div class="eb-mail__hdgrid">
+                    <div>Da</div>
+                    <div>@("amministrazione@elettrondata.it")</div>
+                    <div>A</div>
+                    <div><input value="@_to" @oninput="e => _to = (e.Value?.ToString() ?? string.Empty)" /></div>
+                    <div>Cc</div>
+                    <div><input value="@_cc" @oninput="e => _cc = (e.Value?.ToString() ?? string.Empty)" /></div>
+                    <div>Oggetto</div>
+                    <div><input value="@_subj" @oninput="e => _subj = (e.Value?.ToString() ?? string.Empty)" /></div>
+                </div>
+                <textarea class="eb-mail__body" @bind="_body" @bind:event="oninput"></textarea>
+                <footer class="eb-mail__foot">
+                    <div class="eb-mail__sentbar">
+                        <Tag Kind="@(Contratto.Pagato ? "ok" : "err")">@(Contratto.Pagato ? "PAGATO" : "NON SALDATO")</Tag>
+                        <span>·</span>
+                        <span>Solleciti precedenti: <b>@Contratto.Solleciti</b></span>
+                        <span>·</span>
+                        <span>Allegati: <b>0</b></span>
+                    </div>
+                    <div style="display: flex; gap: 10px">
+                        <Btn Kind="ghost" OnClick="OnClose"><ChildContent>Annulla</ChildContent></Btn>
+                        <Btn Kind="primary" OnClick="Send" Disabled="@_sent">
+                            <IconContent><Icon Name="send" Size="12" /></IconContent>
+                            <ChildContent>@(_sent ? "Inviato ✓" : "Invia sollecito")</ChildContent>
+                        </Btn>
+                    </div>
+                </footer>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public Cliente? Cliente { get; set; }
+    [Parameter] public Impianto? Impianto { get; set; }
+    [Parameter] public Contratto? Contratto { get; set; }
+    [Parameter] public EventCallback OnSent { get; set; }
+
+    private string _to = "", _cc = "", _subj = "", _body = "";
+    private bool _sent;
+    private string _lastKey = "";
+
+    protected override void OnParametersSet()
+    {
+        if (Open && Cliente is not null && Contratto is not null)
+        {
+            var key = $"{Cliente.Id}|{Contratto.Id}|{Impianto?.Id}";
+            if (key != _lastKey)
+            {
+                _to = Cliente.Email;
+                _cc = "amministrazione@elettrondata.it";
+                _subj = $"Sollecito di pagamento — Contratto {Contratto.Tipo} {Impianto?.Nome ?? ""}";
+                _body = $@"Spett.le {Cliente.RagSoc},
+alla c.a. {Cliente.Referente}
+
+con la presente Vi sollecitiamo il pagamento del contratto in oggetto:
+
+  • Tipo contratto:   {Contratto.Tipo}
+  • Riferimento:      {Impianto?.Nome ?? ""} ({Impianto?.Id ?? ""})
+  • Importo:          € {Contratto.Prezzo.ToString("N0", new System.Globalization.CultureInfo("it-IT"))}
+  • Data attivazione: {Contratto.DataAttivazione:yyyy-MM-dd}
+  • Data scadenza:    {Contratto.DataScadenza:yyyy-MM-dd}
+  • Stato:            {(Contratto.Pagato ? "PAGATO" : "NON SALDATO")}
+
+Vi preghiamo di provvedere al saldo entro 7 giorni dalla ricezione di questa
+comunicazione. Per qualsiasi chiarimento, restiamo a Vostra disposizione.
+
+Cordiali saluti,
+
+Amministrazione Elettrondata S.r.l.
+amministrazione@elettrondata.it · +39 030 1234567";
+                _sent = false;
+                _lastKey = key;
+            }
+        }
+    }
+
+    private async Task Send()
+    {
+        _sent = true;
+        StateHasChanged();
+
+        var html = $"<pre style=\"font-family:monospace;font-size:13px;line-height:1.55;white-space:pre-wrap\">{System.Net.WebUtility.HtmlEncode(_body)}</pre>";
+
+        // Genera allegato PDF del sollecito (PDF "Lista viste": "invia sollecito che apre l'email con in allegato il documento di contratto").
+        byte[]? pdfBytes = null;
+        string? pdfNome = null;
+        if (Cliente is not null && Contratto is not null)
+        {
+            try
+            {
+                var snap = new ContrattoSnap(
+                    Tipo: Contratto.Tipo, Stato: Contratto.Stato, Prezzo: Contratto.Prezzo,
+                    DataAttivazione: Contratto.DataAttivazione, DataScadenza: Contratto.DataScadenza,
+                    Pagato: Contratto.Pagato, Solleciti: Contratto.Solleciti);
+                pdfBytes = PdfSvc.GeneraSollecitoPagamento(Cliente, Impianto, snap);
+                pdfNome = $"sollecito_{Cliente.Id}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
+            }
+            catch
+            {
+                // se la generazione PDF fallisce, prosegue con email senza allegato
+            }
+        }
+
+        await Mail.SendAsync(_to, _subj, html, _cc, pdfBytes, pdfNome);
+
+        if (Contratto is not null && Contratto.Id > 0)
+            await Contratti.RegistraSollecitoAsync(Contratto.Id);
+
+        await OnSent.InvokeAsync();
+        await OnClose.InvokeAsync();
+    }
+}

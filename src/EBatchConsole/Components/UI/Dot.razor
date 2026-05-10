@@ -1,0 +1,27 @@
+@* indicatore puntiforme: ok | err | warn | mute *@
+<button type="button" class="@CssClass"
+        title="@Title"
+        aria-label="@(Title ?? "indicator")"
+        style="@StyleAttr"
+        @onclick="OnClick"
+        @onclick:stopPropagation="StopPropagation"></button>
+
+@code {
+    [Parameter] public string Status { get; set; } = "ok";
+    [Parameter] public int Size { get; set; } = 8;
+    [Parameter] public bool Ring { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool StopPropagation { get; set; } = true;
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    string Bg => Status switch
+    {
+        "err"  => "var(--err)",
+        "warn" => "var(--warn)",
+        "mute" => "#fff",
+        _      => "var(--ok)",
+    };
+
+    string CssClass => $"eb-dot{(OnClick.HasDelegate ? " eb-dot--click" : "")}{(Ring ? " eb-dot--ring" : "")}";
+    string StyleAttr => $"width:{Size}px;height:{Size}px;background:{Bg}";
+}

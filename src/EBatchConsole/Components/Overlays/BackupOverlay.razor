@@ -1,0 +1,86 @@
+@inject IStoricoService Storico
+
+<Overlay Open="Open" OnClose="OnClose" Size="lg"
+         Title="Storico backup"
+         Subtitle="@($"{Impianto?.Nome} · {Impianto?.IpAddress}")">
+    <Actions>
+        <Btn Kind="primary" OnClick="EseguiBackup" Disabled="@_running">
+            <IconContent><Icon Name="plus" Size="12" /></IconContent>
+            <ChildContent>@(_running ? "Backup in corso…" : "Backup ora")</ChildContent>
+        </Btn>
+    </Actions>
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(_lastResult))
+        {
+            <div class="@($"eb-pill eb-pill--{_lastResultKind}")" style="margin-bottom:12px;display:inline-block">
+                @_lastResult
+            </div>
+        }
+        @if (_items is not null)
+        {
+            <table class="eb-tbl">
+                <thead><tr><th>Data/ora</th><th>Esito</th><th>Dimensione</th><th>Durata</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var b in _items)
+                    {
+                        <tr>
+                            <td>@b.Data.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                <Pill Kind="@(b.Esito == "ok" ? "ok" : "err")">
+                                    @(b.Esito == "ok" ? "✓ ok" : "✕ errore")
+                                </Pill>
+                            </td>
+                            <td>@b.Dimensione</td>
+                            <td>@b.Durata</td>
+                            <td>
+                                <Btn Kind="ghost">
+                                    <IconContent><Icon Name="download" Size="12" /></IconContent>
+                                    <ChildContent>scarica</ChildContent>
+                                </Btn>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public Impianto? Impianto { get; set; }
+
+    private List<BackupRecord>? _items;
+    private string _lastImp = "";
+    private bool _running;
+    private string? _lastResult;
+    private string _lastResultKind = "ok";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Open && Impianto is not null && Impianto.Id != _lastImp)
+        {
+            _items = await Storico.BackupAsync(Impianto.Id);
+            _lastImp = Impianto.Id;
+            _lastResult = null;
+        }
+    }
+
+    private async Task EseguiBackup()
+    {
+        if (Impianto is null) return;
+        _running = true;
+        _lastResult = null;
+        try
+        {
+            // simula latenza realistica
+            await Task.Delay(1500);
+            var rec = await Storico.EseguiBackupAsync(Impianto.Id);
+            _items = await Storico.BackupAsync(Impianto.Id);
+            _lastResult = $"Backup {rec.Esito.ToUpper()} · {rec.Dimensione} · {rec.Durata}";
+            _lastResultKind = rec.Esito == "ok" ? "ok" : "err";
+        }
+        finally { _running = false; }
+    }
+}

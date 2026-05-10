@@ -1,0 +1,365 @@
+@page "/dashboard"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "StaffInterno")]
+@implements IDisposable
+
+@inject IClientiService ClientiSvc
+@inject IImpiantiService ImpiantiSvc
+@inject IContrattiService ContrattiSvc
+@inject ILicenzeService LicenzeSvc
+@inject IUserPrefs Prefs
+@inject NavigationManager Nav
+@inject IUiNotifier UiNotifier
+@inject DateProvider Now
+
+<PageTitle>Dashboard · EBATCH Console</PageTitle>
+
+@if (_clienti.Count == 0)
+{
+    <div class="eb-canvas" style="padding:40px;color:var(--fg-3)">Caricamento…</div>
+}
+else
+{
+    @* Sidebar inline (era sub-component <Sidebar>, integrata qui per non perdere interactivity) *@
+    <aside class="eb-side">
+        <div class="eb-side__tabs">
+            <button class="@($"eb-side__tab{(_tab == "clienti" ? " is-active" : "")}")"
+                    @onclick="@(() => { _tab = "clienti"; _selCliente = null; })">
+                <Icon Name="users" Size="12" /> Clienti
+                <span class="eb-side__count">@_clienti.Count</span>
+            </button>
+            <button class="@($"eb-side__tab{(_tab == "impianti" ? " is-active" : "")}")"
+                    @onclick="@(() => { _tab = "impianti"; _selCliente = null; })">
+                <Icon Name="plant" Size="12" /> Impianti
+                <span class="eb-side__count">@_impianti.Count</span>
+            </button>
+        </div>
+        <div class="eb-side__search">
+            <Icon Name="search" Size="12" />
+            <input placeholder="@(_tab == "clienti" ? "cerca cliente…" : "cerca impianto…")"
+                   value="@_q" @oninput="OnSearchInput" />
+        </div>
+        <div class="eb-side__list">
+            @if (_tab == "clienti")
+            {
+                @foreach (var c in MatchedClienti)
+                {
+                    var nImp = _impianti.Count(i => i.ClienteId == c.Id);
+                    var active = _selCliente?.Id == c.Id;
+                    <div class="@($"eb-side__group{(active ? " is-open" : "")}")">
+                        <button class="@($"eb-side__item{(active ? " is-active" : "")}")"
+                                @onclick="@(() => ToggleCliente(c))">
+                            <div class="eb-side__item-name">
+                                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@c.RagSoc</span>
+                                <span class="eb-side__item-arrow"
+                                      style="@($"transform:rotate({(active ? "90deg" : "0deg")})")">
+                                    <Icon Name="chev" Size="10" />
+                                </span>
+                            </div>
+                            <div class="eb-side__item-meta">
+                                <span>@c.Citta</span><span>·</span>
+                                <span>@nImp @(nImp == 1 ? "impianto" : "impianti")</span>
+                            </div>
+                        </button>
+                        @if (active)
+                        {
+                            <div class="eb-side__sublist">
+                                <div class="eb-side__sublbl">◇ Licenze</div>
+                                @if (_clienteLicenze.Count == 0)
+                                {
+                                    <div class="eb-side__sub-empty">Nessuna licenza</div>
+                                }
+                                else
+                                {
+                                    foreach (var l in _clienteLicenze)
+                                    {
+                                        var g = Now.GiorniAScadenza(l.DataScadenza);
+                                        var lActive = _selLicenza?.Id == l.Id;
+                                        <button class="@($"eb-side__sub{(lActive ? " is-active" : "")}")"
+                                                @onclick="@(async () => { await OnSelLicenza(l); _selImpianto = null; })">
+                                            <div class="eb-side__sub-name">
+                                                <span>@l.Id</span>
+                                                <Dot Status="@(l.Pagato ? "ok" : "err")" Size="7" />
+                                            </div>
+                                            <div class="eb-side__sub-meta">
+                                                <span>@l.Tipo · @l.Impianti.Length imp</span>
+                                                <span style="@($"color:{(g < 90 ? "var(--warn)" : "var(--fg-3)")}")">+@g g</span>
+                                            </div>
+                                        </button>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                @foreach (var i in MatchedImpianti)
+                {
+                    var cl = _clienti.FirstOrDefault(c => c.Id == i.ClienteId);
+                    var active = _selImpianto?.Id == i.Id;
+                    <button class="@($"eb-side__item{(active ? " is-active" : "")}")"
+                            @onclick="@(async () => { await OnSelImpianto(i); _selLicenza = null; })">
+                        <div class="eb-side__item-name">
+                            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@i.Nome</span>
+                            <Dot Status="@(i.Online ? "ok" : "err")" Size="8" />
+                        </div>
+                        <div class="eb-side__item-meta">
+                            <span>@cl?.RagSoc</span>
+                        </div>
+                    </button>
+                }
+            }
+        </div>
+    </aside>
+
+    <section class="eb-canvas">
+        @if (_selImpianto is null && _selLicenza is null)
+        {
+            <div class="eb-canvas__empty">
+                <div class="eb-canvas__empty-mark">▣</div>
+                <p>Seleziona un cliente, una licenza o un impianto</p>
+                <p style="font-size:11px;color:var(--fg-3);text-transform:none;letter-spacing:0;font-family:var(--sans)">
+                    @_clienti.Count clienti · @_licCount licenze · @_impianti.Count impianti
+                </p>
+            </div>
+        }
+        else if (_selLicenza is not null && _selImpianto is null)
+        {
+            var clOfLic = _clienti.FirstOrDefault(c => c.Id == _selLicenza.ClienteId);
+            var imps = _impianti.Where(i => _selLicenza.Impianti.Contains(i.Id)).ToList();
+            if (clOfLic is not null)
+            {
+                <LicenseDashboard Licenza="_selLicenza"
+                                  Cliente="clOfLic"
+                                  ImpCovered="imps"
+                                  OnPickImpianto="i => OnSelImpianto(i)"
+                                  OnAnag="() => _showAnag = true"
+                                  OnBack="OnBackFromLicenza" />
+            }
+        }
+        else if (_selImpianto is not null && _clienteOfImp is not null && _selContr is not null)
+        {
+            <div class="eb-db-top">
+                <div class="eb-db-top__cell">
+                    <div class="eb-db-top__lbl">Cliente</div>
+                    <button class="eb-db-top__name"
+                            @onclick="() => _showAnag = true"
+                            style="border:none;background:transparent;padding:0;cursor:pointer;text-align:left">
+                        <span>@_clienteOfImp.RagSoc</span>
+                        <Icon Name="chev" Size="12" />
+                    </button>
+                    <div class="eb-db-top__name-meta">
+                        <span>@_clienteOfImp.Citta</span><span>·</span>
+                        <span>@_clienteOfImp.Referente</span><span>·</span>
+                        <span>P.IVA @_clienteOfImp.Piva</span>
+                    </div>
+                </div>
+
+                <div class="eb-db-top__cell" style="padding:0">
+                    <div class="eb-contracts">
+                        @foreach (var c in _contratti)
+                        {
+                            <button class="@($"eb-contract{(_selContr?.Id == c.Id ? " is-active" : "")}")"
+                                    @onclick="() => _selContr = c">
+                                <div class="eb-contract-lbl">Contratto</div>
+                                <div class="eb-contract-name">
+                                    @c.Tipo
+                                    <Dot Status="@(c.Pagato ? "ok" : "err")" Size="7" />
+                                </div>
+                                <div class="eb-contract-meta">
+                                    @(c.Pagato ? "pagato" : "non saldato") · scad @c.DataScadenza.ToString("yy/MM/dd")
+                                </div>
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <HeartbeatCell Impianto="_selImpianto" />
+            </div>
+
+            <div class="eb-db-body">
+                <LeftColumn Impianto="_selImpianto" Kpis="_kpis"
+                            OnPlcHist="() => _showPlc = true"
+                            OnEbHist="() => _showEb = true"
+                            OnAssHist="() => _showAss = true" />
+                <ContractFocus Contratto="_selContr"
+                               Impianto="_selImpianto"
+                               Cliente="_clienteOfImp"
+                               OnMail="() => _showMail = true"
+                               OnHist="() => _showSollHist = true" />
+                <RightColumn Impianto="_selImpianto" Kpis="_kpis"
+                             OnBackupHist="() => _showBackup = true"
+                             OnFilesOpen="() => _showFiles = true" />
+            </div>
+        }
+    </section>
+
+    @* overlays *@
+    <AnagraficaOverlay Open="_showAnag" OnClose="() => _showAnag = false" Cliente="_clienteOfImp ?? _clienti.FirstOrDefault(c => c.Id == _selLicenza?.ClienteId)" />
+    @if (_selImpianto is not null)
+    {
+        <VersioniOverlay Open="_showPlc" OnClose="() => _showPlc = false" Kind="plc" Impianto="_selImpianto" />
+        <VersioniOverlay Open="_showEb"  OnClose="() => _showEb = false"  Kind="eb"  Impianto="_selImpianto" />
+        <BackupOverlay  Open="_showBackup" OnClose="() => _showBackup = false" Impianto="_selImpianto" />
+        <AssistenzeOverlay Open="_showAss" OnClose="() => _showAss = false" Impianto="_selImpianto" />
+        <SollecitiStoricoOverlay Open="_showSollHist" OnClose="() => _showSollHist = false"
+                                 Impianto="_selImpianto" Contratto="_selContr" />
+        <MailSollecitoOverlay Open="_showMail" OnClose="() => _showMail = false"
+                              Cliente="_clienteOfImp" Impianto="_selImpianto" Contratto="_selContr"
+                              OnSent="OnSollecitoInviato" />
+        <FilesOverlay Open="_showFiles" OnClose="() => _showFiles = false"
+                      Cliente="_clienteOfImp" Impianto="_selImpianto" />
+    }
+}
+
+@code {
+    private List<Cliente> _clienti = new();
+    private List<Impianto> _impianti = new();
+    private int _licCount;
+
+    private string _tab = "clienti";
+    private Cliente? _selCliente;
+    private Impianto? _selImpianto;
+    private Licenza? _selLicenza;
+    private Cliente? _clienteOfImp;
+    private List<Contratto> _contratti = new();
+    private Contratto? _selContr;
+    private string[] _kpis = Array.Empty<string>();
+
+    private bool _showAnag, _showPlc, _showEb, _showBackup, _showAss, _showSollHist, _showMail, _showFiles;
+
+    // Stato della sidebar (era nel sub-component Sidebar)
+    private string _q = "";
+    private List<Licenza> _clienteLicenze = new();
+
+    private List<Cliente> MatchedClienti =>
+        string.IsNullOrEmpty(_q)
+            ? _clienti
+            : _clienti.Where(c => c.RagSoc.Contains(_q, StringComparison.OrdinalIgnoreCase)
+                                  || c.Citta.Contains(_q, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    private List<Impianto> MatchedImpianti
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(_q)) return _impianti;
+            return _impianti.Where(i =>
+            {
+                var cl = _clienti.FirstOrDefault(c => c.Id == i.ClienteId);
+                return i.Nome.Contains(_q, StringComparison.OrdinalIgnoreCase)
+                    || (cl?.RagSoc.Contains(_q, StringComparison.OrdinalIgnoreCase) ?? false);
+            }).ToList();
+        }
+    }
+
+    private void OnSearchInput(ChangeEventArgs e) => _q = e.Value?.ToString() ?? "";
+
+    private async Task ToggleCliente(Cliente c)
+    {
+        var same = _selCliente?.Id == c.Id;
+        await OnSelCliente(same ? null : c);
+    }
+
+    [Parameter] public string? Imp { get; set; }
+    [Parameter] public string? Lic { get; set; }
+    [Parameter] public string? Cli { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        UiNotifier.OnEntityChanged += OnNotify;
+
+        _clienti = await ClientiSvc.AllAsync();
+        _impianti = await ImpiantiSvc.AllAsync();
+        _licCount = (await LicenzeSvc.AllAsync()).Count;
+
+        var prefs = await Prefs.GetAsync();
+        _kpis = prefs.Kpis;
+
+        // Parametri da TabHost (es. ?imp=xxx, ?lic=xxx, ?cli=xxx) — ogni tab dashboard ha
+        // la sua istanza, quindi OnInitializedAsync gira una volta per tab.
+        if (!string.IsNullOrEmpty(Imp))
+        {
+            var imp = _impianti.FirstOrDefault(x => x.Id == Imp);
+            if (imp is not null)
+            {
+                _tab = "impianti";
+                await OnSelImpianto(imp);
+            }
+        }
+        else if (!string.IsNullOrEmpty(Lic))
+        {
+            var lic = (await LicenzeSvc.AllAsync()).FirstOrDefault(l => l.Id == Lic);
+            if (lic is not null)
+            {
+                _tab = "clienti";
+                var cliente = _clienti.FirstOrDefault(c => c.Id == lic.ClienteId);
+                if (cliente is not null) await OnSelCliente(cliente);
+                await OnSelLicenza(lic);
+            }
+        }
+        else if (!string.IsNullOrEmpty(Cli))
+        {
+            var cliente = _clienti.FirstOrDefault(c => c.Id == Cli);
+            if (cliente is not null)
+            {
+                _tab = "clienti";
+                await OnSelCliente(cliente);
+            }
+        }
+    }
+
+    private void OnNotify(string topic)
+    {
+        if (topic is UiTopics.Impianti or UiTopics.Licenze or UiTopics.Contratti)
+        {
+            InvokeAsync(async () =>
+            {
+                _impianti = await ImpiantiSvc.AllAsync();
+                _licCount = (await LicenzeSvc.AllAsync()).Count;
+                StateHasChanged();
+            });
+        }
+    }
+
+    public void Dispose() => UiNotifier.OnEntityChanged -= OnNotify;
+
+    private async Task OnSelCliente(Cliente? c)
+    {
+        _selCliente = c;
+        _clienteLicenze = c is null ? new() : await LicenzeSvc.ByClienteAsync(c.Id);
+    }
+
+    private async Task OnSelImpianto(Impianto? i)
+    {
+        _selImpianto = i;
+        _selLicenza = null;
+        if (i is null) { _contratti = new(); _selContr = null; _clienteOfImp = null; return; }
+        _clienteOfImp = _clienti.FirstOrDefault(c => c.Id == i.ClienteId);
+        _contratti = await ContrattiSvc.ByImpiantoAsync(i.Id);
+        // contratto non saldato per default, altrimenti il primo
+        _selContr = _contratti.FirstOrDefault(c => !c.Pagato) ?? _contratti.FirstOrDefault();
+    }
+
+    private async Task OnSelLicenza(Licenza? l)
+    {
+        _selLicenza = l;
+        if (l is not null) _selImpianto = null;
+    }
+
+    private void OnBackFromLicenza()
+    {
+        _selLicenza = null;
+        _selCliente = null;
+    }
+
+    private async Task OnSollecitoInviato()
+    {
+        if (_selContr is not null)
+        {
+            await ContrattiSvc.RegistraSollecitoAsync(_selContr.Id);
+            _selContr.Solleciti++;
+        }
+    }
+}

@@ -1,0 +1,131 @@
+@*
+  Anagrafica cliente — versione editabile.
+*@
+@inject IClientiService ClientiSvc
+
+<Overlay Open="Open" OnClose="OnCloseInner" Size="md"
+         Title="Anagrafica cliente"
+         Subtitle="@(Cliente?.RagSoc)">
+    <Actions>
+        @if (!_editMode && Cliente is not null)
+        {
+            <Btn Kind="ghost" OnClick="EnterEdit">
+                <IconContent><Icon Name="check" Size="12" /></IconContent>
+                <ChildContent>Modifica</ChildContent>
+            </Btn>
+            <Btn Kind="ghost">
+                <IconContent><Icon Name="download" Size="12" /></IconContent>
+                <ChildContent>Esporta</ChildContent>
+            </Btn>
+        }
+    </Actions>
+    <ChildContent>
+        @if (Cliente is not null && !_editMode)
+        {
+            <div class="eb-anag">
+                <div class="eb-anag__row"><div class="eb-anag__lbl">Ragione sociale</div><div class="eb-anag__val">@Cliente.RagSoc</div></div>
+                <div class="eb-anag__row"><div class="eb-anag__lbl">Sede</div><div class="eb-anag__val">@Cliente.Citta</div></div>
+                <div class="eb-anag__row"><div class="eb-anag__lbl">P. IVA</div><div class="eb-anag__val">@Cliente.Piva</div></div>
+                <div class="eb-anag__row"><div class="eb-anag__lbl">Settore</div><div class="eb-anag__val">@Cliente.Settore</div></div>
+                <div class="eb-anag__row"><div class="eb-anag__lbl">Referente</div><div class="eb-anag__val">@Cliente.Referente</div></div>
+                <div class="eb-anag__row"><div class="eb-anag__lbl">Email</div><div class="eb-anag__val">@Cliente.Email</div></div>
+                <div class="eb-anag__row"><div class="eb-anag__lbl">Telefono</div><div class="eb-anag__val">@Cliente.Tel</div></div>
+                <div class="eb-anag__row"><div class="eb-anag__lbl">Cliente dal</div><div class="eb-anag__val">@Cliente.ClienteDal.ToString("yyyy-MM-dd")</div></div>
+            </div>
+        }
+        else if (_draft is not null)
+        {
+            <EditForm Model="_draft" OnValidSubmit="Save">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <Field Label="Ragione sociale">
+                        <InputText @bind-Value="_draft.RagSoc" class="eb-input" />
+                    </Field>
+                    <Field Label="Sede">
+                        <InputText @bind-Value="_draft.Citta" class="eb-input" />
+                    </Field>
+                    <Field Label="P. IVA">
+                        <InputText @bind-Value="_draft.Piva" class="eb-input" />
+                    </Field>
+                    <Field Label="Settore">
+                        <InputText @bind-Value="_draft.Settore" class="eb-input" />
+                    </Field>
+                    <Field Label="Referente">
+                        <InputText @bind-Value="_draft.Referente" class="eb-input" />
+                    </Field>
+                    <Field Label="Email">
+                        <InputText @bind-Value="_draft.Email" class="eb-input" />
+                    </Field>
+                    <Field Label="Telefono">
+                        <InputText @bind-Value="_draft.Tel" class="eb-input" />
+                    </Field>
+                    <Field Label="Cliente dal">
+                        <InputDate @bind-Value="_draftCliDal" class="eb-input" />
+                    </Field>
+                </div>
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="eb-field__err" style="margin-top:12px">@_error</div>
+                }
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="ExitEdit"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit">
+                        <IconContent><Icon Name="check" Size="12" /></IconContent>
+                        <ChildContent>Salva modifiche</ChildContent>
+                    </Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public Cliente? Cliente { get; set; }
+    [Parameter] public EventCallback<Cliente> OnSaved { get; set; }
+
+    private bool _editMode;
+    private Cliente? _draft;
+    private DateTime _draftCliDal;
+    private string? _error;
+
+    protected override void OnParametersSet()
+    {
+        if (!Open) { _editMode = false; _draft = null; _error = null; }
+    }
+
+    private void EnterEdit()
+    {
+        if (Cliente is null) return;
+        _draft = new Cliente
+        {
+            Id = Cliente.Id, RagSoc = Cliente.RagSoc, Citta = Cliente.Citta,
+            Piva = Cliente.Piva, Referente = Cliente.Referente, Email = Cliente.Email,
+            Tel = Cliente.Tel, Settore = Cliente.Settore, ClienteDal = Cliente.ClienteDal,
+        };
+        _draftCliDal = Cliente.ClienteDal.ToDateTime(TimeOnly.MinValue);
+        _editMode = true;
+    }
+
+    private void ExitEdit() { _editMode = false; _draft = null; _error = null; }
+
+    private async Task Save()
+    {
+        if (_draft is null) return;
+        try
+        {
+            _draft.ClienteDal = DateOnly.FromDateTime(_draftCliDal);
+            await ClientiSvc.UpdateAsync(_draft);
+            await OnSaved.InvokeAsync(_draft);
+            _editMode = false;
+            _draft = null;
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private async Task OnCloseInner()
+    {
+        ExitEdit();
+        await OnClose.InvokeAsync();
+    }
+}

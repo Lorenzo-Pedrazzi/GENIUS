@@ -1,0 +1,134 @@
+@*
+  LeftColumn — replica dashboard.jsx::LeftColumn (PLC, EBATCH, ASS, LICENZE, ID).
+*@
+@inject IStoricoService Storico
+@inject ILicenzeService LicenzeSvc
+@inject DateProvider Now
+
+<div class="eb-db-col">
+    @if (Has("plc"))
+    {
+        <div class="eb-card">
+            <div class="eb-card__hd">
+                <span>Versione PLC</span>
+                <span>@Impianto.PlcTipo.Split(' ').FirstOrDefault()</span>
+            </div>
+            <div class="eb-card__title">
+                <strong style="font-family:var(--mono);font-size:16px">@Impianto.PlcVer</strong>
+                <Dot Status="ok" Size="9" OnClick="OnPlcHist" Title="Storico versioni PLC" />
+            </div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--fg-3);letter-spacing:.04em">
+                @Impianto.PlcTipo · upd @(_plcLast?.ToString("yyyy-MM-dd") ?? "—")
+            </div>
+        </div>
+    }
+
+    @if (Has("eb"))
+    {
+        <div class="eb-card">
+            <div class="eb-card__hd"><span>Versione EBATCH</span><span>runtime</span></div>
+            <div class="eb-card__title">
+                <strong style="font-family:var(--mono);font-size:16px">@Impianto.EbatchVer</strong>
+                <Dot Status="ok" Size="9" OnClick="OnEbHist" Title="Storico versioni EBATCH" />
+            </div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--fg-3);letter-spacing:.04em">
+                last upd @(_ebLast?.ToString("yyyy-MM-dd") ?? "—")
+            </div>
+        </div>
+    }
+
+    @if (Has("ass"))
+    {
+        <div class="eb-card">
+            <div class="eb-card__hd"><span>Ore assistenza</span><span>year-to-date</span></div>
+            <div class="eb-card__title">
+                <div class="eb-card__big">@_oreTot<small>h</small></div>
+                <Dot Status="ok" Size="9" OnClick="OnAssHist" Title="Storico assistenze" />
+            </div>
+            <div class="eb-card__row">
+                <span class="eb-card__row-l">Interventi</span>
+                <span class="eb-card__row-r"><b>@_assAll</b></span>
+            </div>
+            <div class="eb-card__row">
+                <span class="eb-card__row-l">On-site</span>
+                <span class="eb-card__row-r"><b>@_assOnsite</b></span>
+            </div>
+            <div class="eb-card__row">
+                <span class="eb-card__row-l">Remoti</span>
+                <span class="eb-card__row-r"><b>@_assRemoti</b></span>
+            </div>
+        </div>
+    }
+
+    @if (Has("licenze"))
+    {
+        <div class="eb-card">
+            <div class="eb-card__hd"><span>Licenze attive</span><span class="eb-mono">@_lic.Count</span></div>
+            @if (_lic.Count == 0)
+            {
+                <div style="font-size:11px;color:var(--fg-3)">Nessuna licenza assegnata</div>
+            }
+            else
+            {
+                @foreach (var l in _lic.Take(2))
+                {
+                    var g = Now.GiorniAScadenza(l.DataScadenza);
+                    <div style="padding:8px 0;border-top:1px solid var(--line);font-size:11.5px;line-height:1.5">
+                        <div style="display:flex;justify-content:space-between;font-weight:600">
+                            <span>@l.Id · @l.Tipo</span>
+                            <Tag Kind="@(l.Stato == "attiva" ? "ok" : "warn")">@l.Stato</Tag>
+                        </div>
+                        <div style="color:var(--fg-3);font-size:10.5px">
+                            @l.Copertura · scad @l.DataScadenza.ToString("yyyy-MM-dd") · @g g
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    }
+
+    @if (Has("idImp"))
+    {
+        <div class="eb-card" style="margin-top:auto">
+            <div class="eb-card__hd"><span>Identificativo impianto</span></div>
+            <div style="font-family:var(--mono);font-size:11px;line-height:1.7">
+                <div>ID · <b>@Impianto.Id.ToUpperInvariant()</b></div>
+                <div>IP · <b>@Impianto.IpAddress</b></div>
+                <div>Inst. · <b>@Impianto.Installato.ToString("yyyy-MM-dd")</b></div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Impianto Impianto { get; set; } = default!;
+    [Parameter] public string[] Kpis { get; set; } = Array.Empty<string>();
+    [Parameter] public EventCallback OnPlcHist { get; set; }
+    [Parameter] public EventCallback OnEbHist { get; set; }
+    [Parameter] public EventCallback OnAssHist { get; set; }
+
+    private DateOnly? _plcLast, _ebLast;
+    private int _oreTot, _assAll, _assOnsite, _assRemoti;
+    private List<Licenza> _lic = new();
+    private string _lastImpId = "";
+
+    private bool Has(string id) => Kpis.Contains(id);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Impianto.Id == _lastImpId) return;
+        _lastImpId = Impianto.Id;
+
+        var plc = await Storico.VersioniAsync(Impianto.Id, "plc");
+        var eb  = await Storico.VersioniAsync(Impianto.Id, "eb");
+        var ass = await Storico.AssistenzeAsync(Impianto.Id);
+        _lic = await LicenzeSvc.ByImpiantoAsync(Impianto.Id);
+
+        _plcLast = plc.FirstOrDefault()?.Data;
+        _ebLast  = eb.FirstOrDefault()?.Data;
+        _oreTot     = ass.Sum(a => a.Ore);
+        _assAll     = ass.Count;
+        _assOnsite  = ass.Count(a => a.Tipo == "On-site");
+        _assRemoti  = ass.Count(a => a.Tipo != "On-site");
+    }
+}

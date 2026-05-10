@@ -1,0 +1,265 @@
+@*
+  Files & allegati — versione funzionante: upload reale (bytea), download, delete.
+*@
+@inject IFilesService FilesSvc
+@inject AuthenticationStateProvider AuthProvider
+
+<Overlay Open="Open" OnClose="OnCloseInner" Size="full"
+         Title="File & allegati"
+         Subtitle="@($"{Impianto?.Nome} · {_files.Count} documenti")">
+    <Actions>
+        <Btn Kind="ghost" OnClick="() => _showHist = true">
+            <IconContent><Icon Name="history" Size="12" /></IconContent>
+            <ChildContent>Storico</ChildContent>
+        </Btn>
+        <label class="eb-btn eb-btn--primary" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+            <span class="eb-btn__i"><Icon Name="upload" Size="12" /></span>
+            <span>Carica file</span>
+            <InputFile OnChange="HandleUpload" multiple style="display:none" disabled="@_uploading" />
+        </label>
+    </Actions>
+    <ChildContent>
+        @if (_uploading)
+        {
+            <div style="padding:8px 12px;background:var(--primary-soft);color:var(--primary);font-size:12px;border-radius:var(--r-md);margin-bottom:12px">
+                Caricamento in corso… (@_uploadCount file)
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(_uploadError))
+        {
+            <div class="eb-field__err" style="margin-bottom:12px">@_uploadError</div>
+        }
+        <div class="eb-files">
+            <div class="eb-files__list">
+                <label class="@($"eb-files__drop")" style="cursor:pointer">
+                    <div class="eb-files__drop-inner">
+                        <Icon Name="upload" Size="20" />
+                        <div style="font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase">
+                            Clicca per caricare file
+                        </div>
+                        <div style="font-size: 11px; color: var(--fg-3)">
+                            max 50 MB per file
+                        </div>
+                    </div>
+                    <InputFile OnChange="HandleUpload" multiple style="display:none" disabled="@_uploading" />
+                </label>
+                <div class="eb-files__items">
+                    @foreach (var f in _files)
+                    {
+                        var isSel = _selected?.Id == f.Id;
+                        var fid = f.Id;
+                        <button class="@($"eb-files__item{(isSel ? " is-active" : "")}")"
+                                @onclick="@(() => _selected = f)">
+                            <span class="eb-files__item-icon">
+                                <span style="font-family: var(--mono); font-size: 9px; letter-spacing: .05em; text-transform: uppercase">@f.Tipo</span>
+                            </span>
+                            <div class="eb-files__item-info">
+                                <div class="eb-files__item-name">@f.Nome</div>
+                                <div class="eb-files__item-meta">
+                                    @f.Size · @f.Data.ToString("yyyy-MM-dd")@(f.IsNew ? " · NEW" : "")
+                                </div>
+                            </div>
+                        </button>
+                    }
+                </div>
+            </div>
+            <div class="eb-files__preview">
+                <div class="eb-files__preview-hd">
+                    <div>
+                        <div style="font-size: 13px; font-weight: 500">@(_selected?.Nome ?? "—")</div>
+                        <div style="font-family: var(--mono); font-size: 10px; color: var(--fg-3); margin-top: 2px">
+                            @(_selected?.Size) · caricato il @(_selected?.Data.ToString("yyyy-MM-dd"))
+                            @(string.IsNullOrEmpty(_selected?.CaricatoDa) ? "" : $" · da {_selected.CaricatoDa}")
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 8px">
+                        @if (_selected is not null && _selected.Contenuto is not null)
+                        {
+                            <a class="eb-btn eb-btn--ghost" href="@($"/files/{_selected.Id}/download")">
+                                <span class="eb-btn__i"><Icon Name="download" Size="12" /></span>
+                                <span>Scarica</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <Btn Kind="ghost" Disabled="true">
+                                <IconContent><Icon Name="download" Size="12" /></IconContent>
+                                <ChildContent>Scarica</ChildContent>
+                            </Btn>
+                        }
+                        <Btn Kind="ghost" OnClick="DeleteSelected" Disabled="@(_selected is null)">
+                            <IconContent><Icon Name="x" Size="12" /></IconContent>
+                            <ChildContent>Elimina</ChildContent>
+                        </Btn>
+                    </div>
+                </div>
+                <div class="eb-files__preview-body">
+                    @if (_selected is not null)
+                    {
+                        <div class="eb-pdf">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px">
+                                <div>
+                                    <h1>@System.IO.Path.GetFileNameWithoutExtension(_selected.Nome)</h1>
+                                    <div style="font-size: 9px; color: var(--fg-3); margin-top: 2px">
+                                        Elettrondata S.r.l. · doc.ID @Impianto?.Id?.ToUpperInvariant()-@System.IO.Path.GetFileNameWithoutExtension(_selected.Nome)
+                                    </div>
+                                </div>
+                                <div style="font-family: var(--mono); font-size: 9px; text-align: right">
+                                    Pag. 1 di 12<br />
+                                    @_selected.Data.ToString("yyyy-MM-dd")
+                                </div>
+                            </div>
+                            <h2>Cliente</h2>
+                            <table>
+                                <tbody>
+                                    <tr><td style="width: 130px; color: var(--fg-3)">Ragione sociale</td><td>@Cliente?.RagSoc</td></tr>
+                                    <tr><td style="color: var(--fg-3)">P. IVA</td><td>@Cliente?.Piva</td></tr>
+                                    <tr><td style="color: var(--fg-3)">Sede</td><td>@Cliente?.Citta</td></tr>
+                                    <tr><td style="color: var(--fg-3)">Referente</td><td>@Cliente?.Referente</td></tr>
+                                </tbody>
+                            </table>
+                            <h2>Impianto</h2>
+                            <table>
+                                <tbody>
+                                    <tr><td style="width: 130px; color: var(--fg-3)">Identificativo</td><td>@Impianto?.Id?.ToUpperInvariant() — @Impianto?.Nome</td></tr>
+                                    <tr><td style="color: var(--fg-3)">PLC</td><td>@Impianto?.PlcTipo</td></tr>
+                                    <tr><td style="color: var(--fg-3)">IP</td><td>@Impianto?.IpAddress</td></tr>
+                                    <tr><td style="color: var(--fg-3)">Installato</td><td>@Impianto?.Installato.ToString("yyyy-MM-dd")</td></tr>
+                                </tbody>
+                            </table>
+                            <h2>Note tecniche</h2>
+                            <p style="font-size: 10px; line-height: 1.7; margin: 0">
+                                Il presente documento riepiloga le configurazioni rilevate sull'impianto in oggetto
+                                al momento dell'ultima sessione di service.
+                            </p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div style="text-align: center; color: var(--fg-3); padding: 60px">
+                            Seleziona un file per la preview
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showHist" OnClose="() => _showHist = false" Size="md"
+         Title="Storico file allegati"
+         Subtitle="@($"Tutti i caricamenti per {Impianto?.Nome}")">
+    <ChildContent>
+        <table class="eb-tbl">
+            <thead><tr><th>File</th><th>Tipo</th><th>Caricato da</th><th>Data</th></tr></thead>
+            <tbody>
+                @foreach (var f in _files)
+                {
+                    <tr>
+                        <td>@f.Nome</td>
+                        <td><Pill>@f.Tipo</Pill></td>
+                        <td>@(string.IsNullOrEmpty(f.CaricatoDa) ? "sistema" : f.CaricatoDa)</td>
+                        <td>@f.Data.ToString("yyyy-MM-dd")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </ChildContent>
+</Overlay>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public Cliente? Cliente { get; set; }
+    [Parameter] public Impianto? Impianto { get; set; }
+
+    private const long MaxBytes = 50L * 1024 * 1024;
+
+    private List<FileAllegato> _files = new();
+    private FileAllegato? _selected;
+    private bool _showHist;
+    private bool _uploading;
+    private int _uploadCount;
+    private string? _uploadError;
+    private string _lastImp = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Open && Impianto is not null && Impianto.Id != _lastImp)
+        {
+            _files = await FilesSvc.ByImpiantoAsync(Impianto.Id);
+            _selected = _files.FirstOrDefault();
+            _lastImp = Impianto.Id;
+            _uploadError = null;
+        }
+    }
+
+    private async Task HandleUpload(InputFileChangeEventArgs e)
+    {
+        if (Impianto is null) return;
+        _uploading = true;
+        _uploadError = null;
+        _uploadCount = e.FileCount;
+        StateHasChanged();
+        try
+        {
+            var st = await AuthProvider.GetAuthenticationStateAsync();
+            var user = st.User?.Identity?.Name ?? "sistema";
+            var userShort = user.Contains('@') ? user[..user.IndexOf('@')] : user;
+
+            foreach (var browserFile in e.GetMultipleFiles(maximumFileCount: 20))
+            {
+                if (browserFile.Size > MaxBytes)
+                {
+                    _uploadError = $"'{browserFile.Name}' supera 50 MB.";
+                    continue;
+                }
+                using var stream = browserFile.OpenReadStream(MaxBytes);
+                using var ms = new MemoryStream();
+                await stream.CopyToAsync(ms);
+                var bytes = ms.ToArray();
+
+                var ext = Path.GetExtension(browserFile.Name).TrimStart('.').ToLowerInvariant();
+                var entity = new FileAllegato
+                {
+                    ImpiantoId = Impianto.Id,
+                    Nome = browserFile.Name,
+                    Tipo = string.IsNullOrEmpty(ext) ? "bin" : ext,
+                    Size = HumanSize(browserFile.Size),
+                    SizeBytes = browserFile.Size,
+                    Data = DateOnly.FromDateTime(DateTime.Today),
+                    IsNew = true,
+                    CaricatoDa = userShort,
+                    Contenuto = bytes,
+                };
+                await FilesSvc.AddAsync(entity);
+            }
+            _files = await FilesSvc.ByImpiantoAsync(Impianto.Id);
+            _selected = _files.FirstOrDefault();
+        }
+        catch (Exception ex) { _uploadError = ex.Message; }
+        finally { _uploading = false; }
+    }
+
+    private async Task DeleteSelected()
+    {
+        if (_selected is null || Impianto is null) return;
+        await FilesSvc.DeleteAsync(_selected.Id);
+        _files = await FilesSvc.ByImpiantoAsync(Impianto.Id);
+        _selected = _files.FirstOrDefault();
+    }
+
+    private async Task OnCloseInner()
+    {
+        _showHist = false;
+        await OnClose.InvokeAsync();
+    }
+
+    private static string HumanSize(long b) => b switch
+    {
+        < 1024L => $"{b} B",
+        < 1024L * 1024 => $"{b / 1024.0:F1} KB",
+        < 1024L * 1024 * 1024 => $"{b / 1024.0 / 1024:F2} MB",
+        _ => $"{b / 1024.0 / 1024 / 1024:F2} GB",
+    };
+}

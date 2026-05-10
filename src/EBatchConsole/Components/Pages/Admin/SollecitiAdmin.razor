@@ -1,0 +1,336 @@
+@page "/admin/solleciti"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Amministrazione,Commerciale")]
+@using Microsoft.EntityFrameworkCore
+
+@inject IClientiService ClientiSvc
+@inject IContrattiService ContrattiSvc
+@inject IImpiantiService ImpiantiSvc
+@inject Data.ApplicationDbContext Db
+@inject DateProvider Now
+
+<PageTitle>Solleciti · Dashboard amministrazione</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Dashboard solleciti · Amministrazione</h1>
+                <p>
+                    Pannello di Marcella. Escalation a 5 livelli (giallo bianco → giallo arancio →
+                    giallo azzurro → rosso → nero) come da riunione 2026-05-07.
+                </p>
+            </div>
+        </div>
+
+        @* ── Stat strip 5 livelli ── *@
+        <div class="eb-stat-strip" style="grid-template-columns:repeat(5,1fr)">
+            @for (int lv = 1; lv <= 5; lv++)
+            {
+                var ll = lv;
+                var cnt = _solleciti.Count(s => s.LivelloEscalation == ll);
+                <div class="eb-stat-strip__cell" style="border-left:4px solid @ColorePerLivello(ll)">
+                    <div class="eb-stat-strip__lbl">@EtichettaLivello(ll)</div>
+                    <div class="eb-stat-strip__val">@cnt</div>
+                    <div style="font-size:10.5px;color:var(--fg-3);font-family:var(--mono)">@DescrizioneLivello(ll)</div>
+                </div>
+            }
+        </div>
+
+        @* ── Filtri ── *@
+        <div class="eb-filters">
+            <select class="eb-input" value="@_livF" @onchange="e => _livF = e.Value?.ToString() ?? string.Empty">
+                <option value="">— tutti i livelli —</option>
+                @for (int lv = 1; lv <= 5; lv++)
+                {
+                    <option value="@lv">@lv — @EtichettaLivello(lv)</option>
+                }
+            </select>
+            <select class="eb-input" value="@_clienteF" @onchange="e => _clienteF = e.Value?.ToString() ?? string.Empty">
+                <option value="">— tutti i clienti —</option>
+                @foreach (var c in _clienti.OrderBy(c => c.RagSoc))
+                {
+                    <option value="@c.Id">@c.RagSoc</option>
+                }
+            </select>
+            <input class="eb-input" placeholder="cerca per oggetto, contratto, note…"
+                   value="@_q" @oninput="e => _q = e.Value?.ToString() ?? string.Empty" style="width:280px" />
+            <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--fg-3)">
+                @Filtered.Count() / @_solleciti.Count
+            </span>
+            <Btn Kind="primary" OnClick="OpenNuovo">
+                <IconContent><Icon Name="plus" Size="12"/></IconContent>
+                <ChildContent>Nuovo sollecito</ChildContent>
+            </Btn>
+        </div>
+
+        @* ── Tabella solleciti ── *@
+        <div class="eb-tbl-wrap">
+            <table class="eb-tbl">
+                <thead><tr>
+                    <th>Data</th><th>Liv.</th><th>Cliente</th><th>Contratto / Impianto</th>
+                    <th>Causale</th><th>Oggetto</th><th>Importo</th><th>Tangente</th>
+                    <th>Blocco</th><th></th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var s in Filtered)
+                    {
+                        var ss = s;
+                        var cli = _clienti.FirstOrDefault(c => c.Id == s.ClienteId);
+                        <tr style="border-left:4px solid @ColorePerLivello(s.LivelloEscalation)">
+                            <td><span class="eb-mono">@s.Data.ToString("yyyy-MM-dd")</span></td>
+                            <td>
+                                <span style="background:@ColorePerLivello(s.LivelloEscalation);color:#fff;padding:2px 8px;border-radius:4px;font-size:10.5px;font-weight:600">
+                                    @EtichettaLivello(s.LivelloEscalation)
+                                </span>
+                            </td>
+                            <td><b>@(cli?.RagSoc ?? s.ClienteId)</b></td>
+                            <td>@s.ContrattoSlug <small style="color:var(--fg-3)">· @s.ImpiantoId</small></td>
+                            <td><small>@s.Causale.Replace('_',' ')</small></td>
+                            <td>@s.Oggetto</td>
+                            <td class="eb-tbl__num">@(s.ImportoDovuto?.ToString("C", _it) ?? "—")</td>
+                            <td class="eb-tbl__num">@(s.TangenteSblocco?.ToString("C", _it) ?? "—")</td>
+                            <td>
+                                @if (s.BloccoAttivato)
+                                {
+                                    <Pill Kind="err">attivo</Pill>
+                                }
+                            </td>
+                            <td>
+                                @if (s.LivelloEscalation < 5)
+                                {
+                                    <Btn Kind="ghost" OnClick="@(() => Escala(ss))"><ChildContent>↑ Escala</ChildContent></Btn>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (!Filtered.Any())
+            {
+                <div style="padding:40px;text-align:center;color:var(--fg-3)">Nessun sollecito con questi filtri.</div>
+            }
+        </div>
+
+        @* ── Lista clienti escalati attivi ── *@
+        @if (_clientiEscalati.Any())
+        {
+            <h2 style="margin-top:24px">Clienti con escalation attiva</h2>
+            <div class="eb-tbl-wrap">
+                <table class="eb-tbl">
+                    <thead><tr>
+                        <th>Cliente</th><th>Livello</th><th>Bloccato</th><th>Bloccato assistenza</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var c in _clientiEscalati)
+                        {
+                            var cc = c;
+                            <tr style="border-left:4px solid @ColorePerLivello(c.LivelloEscalationCorrente)">
+                                <td><b>@c.RagSoc</b></td>
+                                <td>
+                                    <span style="background:@ColorePerLivello(c.LivelloEscalationCorrente);color:#fff;padding:2px 8px;border-radius:4px;font-size:10.5px;font-weight:600">
+                                        @EtichettaLivello(c.LivelloEscalationCorrente)
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (c.Bloccato) { <Pill Kind="err" title="@c.MotivoBlocco">SI</Pill> }
+                                    else { <Pill Kind="ok">no</Pill> }
+                                </td>
+                                <td>
+                                    @if (c.BloccatoAssistenza) { <Pill Kind="err" title="@c.MotivoBloccoAssistenza">SI</Pill> }
+                                    else { <Pill Kind="ok">no</Pill> }
+                                </td>
+                                <td>
+                                    <Btn Kind="primary" OnClick="@(() => ResetCli(cc))"><ChildContent>Pagamento ricevuto · Reset</ChildContent></Btn>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@* ── Overlay nuovo sollecito ── *@
+<Overlay Open="_showForm" OnClose="() => _showForm = false" Size="md" Title="Nuovo sollecito">
+    <ChildContent>
+        @if (_form is not null)
+        {
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <Field Label="Cliente">
+                    <InputSelect @bind-Value="_form.ClienteId" class="eb-input" @bind-Value:after="OnClienteForm">
+                        <option value="">— scegli —</option>
+                        @foreach (var c in _clienti.OrderBy(c => c.RagSoc))
+                        {
+                            <option value="@c.Id">@c.RagSoc</option>
+                        }
+                    </InputSelect>
+                </Field>
+                <Field Label="Contratto">
+                    <InputSelect @bind-Value="_form.ContrattoId" class="eb-input">
+                        <option value="0">— scegli —</option>
+                        @foreach (var c in _contrattiCliente)
+                        {
+                            <option value="@c.Id">@c.Tipo · @c.ImpiantoId · scad. @c.DataScadenza.ToString("yyyy-MM-dd")</option>
+                        }
+                    </InputSelect>
+                </Field>
+                <Field Label="Livello">
+                    <InputSelect TValue="int" @bind-Value="_form.Livello" class="eb-input">
+                        @for (int lv = 1; lv <= 5; lv++)
+                        {
+                            <option value="@lv">@lv — @EtichettaLivello(lv) (@DescrizioneLivello(lv))</option>
+                        }
+                    </InputSelect>
+                </Field>
+                <Field Label="Causale">
+                    <InputSelect @bind-Value="_form.Causale" class="eb-input">
+                        <option value="scadenza_contratto">Scadenza contratto</option>
+                        <option value="fattura_insoluta">Fattura insoluta (bonifico)</option>
+                        <option value="riba_insoluta">RIBA insoluta</option>
+                    </InputSelect>
+                </Field>
+                <Field Label="Importo dovuto (€)">
+                    <InputNumber TValue="decimal?" @bind-Value="_form.ImportoDovuto" class="eb-input" />
+                </Field>
+                <Field Label="Note (chi ha gestito, esiti telefonate)">
+                    <InputText @bind-Value="_form.Note" class="eb-input" />
+                </Field>
+            </div>
+            <p style="font-size:11.5px;color:var(--fg-3);margin-top:10px">
+                Al livello <b>4 (rosso)</b> il cliente verrà bloccato sull'assistenza.
+                Al livello <b>5 (nero)</b> il cliente verrà bloccato totalmente e l'AD verrà coinvolto;
+                la tangente di sblocco viene calcolata automaticamente (10% dell'importo dovuto, min 100 €).
+            </p>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+                <Btn Kind="ghost" OnClick="() => _showForm = false"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="ConfermaNuovo">
+                    <IconContent><Icon Name="check" Size="12"/></IconContent>
+                    <ChildContent>Registra sollecito</ChildContent>
+                </Btn>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    private List<Sollecito> _solleciti = new();
+    private List<Cliente> _clienti = new();
+    private List<Cliente> _clientiEscalati = new();
+    private List<Contratto> _contrattiCliente = new();
+
+    private string _livF = "", _clienteF = "", _q = "";
+    private bool _showForm;
+    private FormData? _form;
+
+    private static readonly System.Globalization.CultureInfo _it = new("it-IT");
+
+    private class FormData
+    {
+        public string ClienteId { get; set; } = "";
+        public int ContrattoId { get; set; }
+        public int Livello { get; set; } = 1;
+        public string Causale { get; set; } = "scadenza_contratto";
+        public decimal? ImportoDovuto { get; set; }
+        public string Note { get; set; } = "";
+    }
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        _solleciti = await Db.Solleciti.AsNoTracking()
+            .OrderByDescending(s => s.Data).ToListAsync();
+        _clienti = await ClientiSvc.AllAsync();
+        _clientiEscalati = _clienti
+            .Where(c => c.LivelloEscalationCorrente > 0 || c.Bloccato || c.BloccatoAssistenza)
+            .OrderByDescending(c => c.LivelloEscalationCorrente)
+            .ThenBy(c => c.RagSoc)
+            .ToList();
+    }
+
+    private IEnumerable<Sollecito> Filtered => _solleciti.Where(s =>
+        (string.IsNullOrEmpty(_livF) || s.LivelloEscalation.ToString() == _livF) &&
+        (string.IsNullOrEmpty(_clienteF) || s.ClienteId == _clienteF) &&
+        (string.IsNullOrEmpty(_q)
+            || s.Oggetto.Contains(_q, StringComparison.OrdinalIgnoreCase)
+            || s.ContrattoSlug.Contains(_q, StringComparison.OrdinalIgnoreCase)
+            || (s.Note?.Contains(_q, StringComparison.OrdinalIgnoreCase) ?? false)));
+
+    private void OpenNuovo()
+    {
+        _form = new FormData();
+        _contrattiCliente = new();
+        _showForm = true;
+    }
+
+    private async Task OnClienteForm()
+    {
+        if (_form is null || string.IsNullOrEmpty(_form.ClienteId))
+        {
+            _contrattiCliente = new();
+            return;
+        }
+        var imps = await ImpiantiSvc.ByClienteAsync(_form.ClienteId);
+        _contrattiCliente = new();
+        foreach (var i in imps)
+            _contrattiCliente.AddRange(await ContrattiSvc.ByImpiantoAsync(i.Id));
+    }
+
+    private async Task ConfermaNuovo()
+    {
+        if (_form is null || _form.ContrattoId == 0) return;
+        await ContrattiSvc.RegistraSollecitoAsync(_form.ContrattoId, _form.Livello,
+            _form.Causale, _form.ImportoDovuto, string.IsNullOrWhiteSpace(_form.Note) ? null : _form.Note);
+        _showForm = false; _form = null;
+        await Reload();
+    }
+
+    private async Task Escala(Sollecito s)
+    {
+        // Trova il contratto via slug + impianto e crea un nuovo sollecito al livello successivo
+        var ctr = await Db.Contratti.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.ImpiantoId == s.ImpiantoId && c.Slug == s.ContrattoSlug);
+        if (ctr is null) return;
+        await ContrattiSvc.RegistraSollecitoAsync(ctr.Id, s.LivelloEscalation + 1, s.Causale,
+            s.ImportoDovuto, $"Escalation da liv. {s.LivelloEscalation}");
+        await Reload();
+    }
+
+    private async Task ResetCli(Cliente c)
+    {
+        await ClientiSvc.ResetEscalationAsync(c.Id);
+        await Reload();
+    }
+
+    private static string EtichettaLivello(int lv) => lv switch
+    {
+        1 => "GIALLO BIANCO",
+        2 => "GIALLO ARANCIO",
+        3 => "GIALLO AZZURRO",
+        4 => "ROSSO",
+        5 => "NERO",
+        _ => "—",
+    };
+
+    private static string DescrizioneLivello(int lv) => lv switch
+    {
+        1 => "promemoria gentile",
+        2 => "sollecito formale",
+        3 => "ultimo avviso",
+        4 => "blocco assistenza",
+        5 => "AD coinvolto + tangente",
+        _ => "",
+    };
+
+    private static string ColorePerLivello(int lv) => lv switch
+    {
+        1 => "#fde68a",   // giallo bianco / chiaro
+        2 => "#f59e0b",   // giallo arancio
+        3 => "#67e8f9",   // giallo azzurro
+        4 => "#dc2626",   // rosso
+        5 => "#1f2937",   // nero
+        _ => "#9ca3af",
+    };
+}

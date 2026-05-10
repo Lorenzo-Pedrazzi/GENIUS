@@ -1,0 +1,254 @@
+﻿@page "/admin/ordini"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "GestoriOrdini")]
+
+@inject IOrdiniService OrdiniSvc
+@inject IClientiService ClientiSvc
+
+<PageTitle>Anagrafiche Â· Ordini &amp; Commesse</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Ordini Â· Commesse</h1>
+                <p>Lista ordini di vendita / commesse â€” generano contratti di licenza e assistenza.</p>
+            </div>
+            <div class="eb-page__actions">
+                <a href="/admin/clienti" class="eb-filters__btn">Clienti</a>
+                <a href="/admin/progetti" class="eb-filters__btn">Progetti</a>
+                <Btn Kind="primary" OnClick="NewOrdine">
+                    <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                    <ChildContent>Nuovo ordine</ChildContent>
+                </Btn>
+            </div>
+        </div>
+
+        <div class="eb-stat-strip">
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Ordini totali</div><div class="eb-stat-strip__val">@_ordini.Count</div></div>
+            <AuthorizeView Policy="LeggeBilancio" Context="bilancio">
+                <Authorized>
+                    <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Valore totale</div><div class="eb-stat-strip__val">â‚¬ @_ordini.Sum(o => o.Importo).ToString("N0", _it)</div></div>
+                </Authorized>
+            </AuthorizeView>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Aperti</div><div class="eb-stat-strip__val">@_ordini.Count(o => o.Stato == "aperto")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Evasi</div><div class="eb-stat-strip__val">@_ordini.Count(o => o.Stato == "evaso")</div></div>
+        </div>
+
+        <div class="eb-filters">
+            <select class="eb-input" value="@_clienteF" @onchange="e => _clienteF = e.Value?.ToString() ?? string.Empty">
+                <option value="">â€” tutti i clienti â€”</option>
+                @foreach (var c in _clienti)
+                {
+                    <option value="@c.Id">@c.RagSoc</option>
+                }
+            </select>
+            <input class="eb-input" placeholder="cerca per descrizione/numero/Navâ€¦"
+                   value="@_q" @oninput="e => _q = e.Value?.ToString() ?? string.Empty" style="width:280px" />
+        </div>
+
+        <div class="eb-tbl-wrap">
+            <table class="eb-tbl">
+                <thead><tr>
+                    <th>Numero commessa</th><th>Cliente</th><th>Descrizione</th><th>Data</th>
+                    <AuthorizeView Policy="LeggeBilancio" Context="b1">
+                        <Authorized><th class="eb-tbl__num">Importo</th></Authorized>
+                    </AuthorizeView>
+                    <th>Pagamento</th><th>Stato</th><th>Rif. Nav</th><th></th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var o in Filtered)
+                    {
+                        var cl = _clienti.FirstOrDefault(c => c.Id == o.ClienteId);
+                        var oo = o;
+                        <tr>
+                            <td><b class="eb-mono">@o.NumeroCommessa</b></td>
+                            <td>@cl?.RagSoc</td>
+                            <td>@o.Descrizione</td>
+                            <td>@o.Data.ToString("yyyy-MM-dd")</td>
+                            <AuthorizeView Policy="LeggeBilancio" Context="b2">
+                                <Authorized><td class="eb-tbl__num">â‚¬ @o.Importo.ToString("N0", _it)</td></Authorized>
+                            </AuthorizeView>
+                            <td>@o.MetodoPagamento</td>
+                            <td>
+                                <Pill Kind="@(o.Stato == "evaso" ? "ok" : o.Stato == "aperto" ? "warn" : "default")">@o.Stato</Pill>
+                            </td>
+                            <td class="eb-mono">@o.RifNav</td>
+                            <td>
+                                <div style="display:flex;gap:6px">
+                                    <Btn Kind="ghost" OnClick="@(() => Edit(oo))"><ChildContent>Modifica</ChildContent></Btn>
+                                    <Btn Kind="ghost" OnClick="@(() => AskDelete(oo))"><ChildContent>Elimina</ChildContent></Btn>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<Overlay Open="_showForm" OnClose="Cancel" Size="md"
+         Title="@(_editing?.Id == 0 ? "Nuovo ordine" : $"Modifica ordine {_editing?.NumeroCommessa}")">
+    <ChildContent>
+        @if (_editing is not null)
+        {
+            <EditForm Model="_editing" OnValidSubmit="Save">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                    <Field Label="Cliente">
+                        <InputSelect @bind-Value="_editing.ClienteId" class="eb-input">
+                            <option value="">â€” seleziona â€”</option>
+                            @foreach (var c in _clienti)
+                            {
+                                <option value="@c.Id">@c.RagSoc</option>
+                            }
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Numero commessa">
+                        <InputText @bind-Value="_editing.NumeroCommessa" class="eb-input" placeholder="CM-2026-0001" />
+                    </Field>
+                    <Field Label="Data">
+                        <InputDate @bind-Value="_editingData" class="eb-input" />
+                    </Field>
+                    <Field Label="Importo (â‚¬)">
+                        <InputNumber @bind-Value="_editing.Importo" class="eb-input" />
+                    </Field>
+                    <Field Label="Metodo pagamento">
+                        <InputSelect @bind-Value="_editing.MetodoPagamento" class="eb-input">
+                            <option>Bonifico SEPA</option>
+                            <option>Bonifico anticipato</option>
+                            <option>RID/SDD</option>
+                            <option>Assegno</option>
+                            <option>Carta di credito</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Stato">
+                        <InputSelect @bind-Value="_editing.Stato" class="eb-input">
+                            <option>aperto</option><option>confermato</option>
+                            <option>evaso</option><option>annullato</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Rif. Nav">
+                        <InputText @bind-Value="_editing.RifNav" class="eb-input" />
+                    </Field>
+                    <Field Label="Rif. TSE">
+                        <InputText @bind-Value="_editing.RifTse" class="eb-input" />
+                    </Field>
+                </div>
+                <div style="margin-top:14px">
+                    <Field Label="Descrizione">
+                        <InputText @bind-Value="_editing.Descrizione" class="eb-input" />
+                    </Field>
+                </div>
+                <div style="margin-top:14px">
+                    <Field Label="Note">
+                        <InputText @bind-Value="_editing.Note" class="eb-input" />
+                    </Field>
+                </div>
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="eb-field__err" style="margin-top:12px">@_error</div>
+                }
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="Cancel"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit">
+                        <IconContent><Icon Name="check" Size="12" /></IconContent>
+                        <ChildContent>Salva</ChildContent>
+                    </Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showDelete" OnClose="() => _showDelete = false" Size="sm" Title="Conferma eliminazione">
+    <ChildContent>
+        @if (_toDelete is not null)
+        {
+            <p>Eliminare l'ordine <b>@_toDelete.NumeroCommessa</b>?</p>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                <Btn Kind="ghost" OnClick="() => _showDelete = false"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="ConfirmDelete">
+                    <IconContent><Icon Name="x" Size="12" /></IconContent>
+                    <ChildContent>Elimina</ChildContent>
+                </Btn>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    private List<Ordine> _ordini = new();
+    private List<Cliente> _clienti = new();
+    private string _q = "", _clienteF = "";
+    private bool _showForm, _showDelete;
+    private Ordine? _editing, _toDelete;
+    private DateTime _editingData = DateTime.Today;
+    private string? _error;
+    private static readonly System.Globalization.CultureInfo _it = new("it-IT");
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        _ordini = await OrdiniSvc.AllAsync();
+        _clienti = await ClientiSvc.AllAsync();
+    }
+
+    private IEnumerable<Ordine> Filtered =>
+        _ordini.Where(o =>
+            (string.IsNullOrEmpty(_clienteF) || o.ClienteId == _clienteF) &&
+            (string.IsNullOrEmpty(_q) ||
+                o.Descrizione.Contains(_q, StringComparison.OrdinalIgnoreCase) ||
+                o.NumeroCommessa.Contains(_q, StringComparison.OrdinalIgnoreCase) ||
+                (o.RifNav?.Contains(_q, StringComparison.OrdinalIgnoreCase) ?? false)));
+
+    private void NewOrdine()
+    {
+        _editing = new Ordine { Data = DateOnly.FromDateTime(DateTime.Today), Stato = "aperto" };
+        _editingData = DateTime.Today;
+        _error = null;
+        _showForm = true;
+    }
+
+    private void Edit(Ordine o)
+    {
+        _editing = new Ordine
+        {
+            Id = o.Id, NumeroCommessa = o.NumeroCommessa, ClienteId = o.ClienteId,
+            Descrizione = o.Descrizione, Data = o.Data, Importo = o.Importo,
+            MetodoPagamento = o.MetodoPagamento, Note = o.Note, Stato = o.Stato,
+            RifNav = o.RifNav, RifTse = o.RifTse,
+        };
+        _editingData = o.Data.ToDateTime(TimeOnly.MinValue);
+        _error = null;
+        _showForm = true;
+    }
+
+    private void Cancel() { _showForm = false; _editing = null; }
+
+    private async Task Save()
+    {
+        if (_editing is null) return;
+        if (string.IsNullOrEmpty(_editing.ClienteId)) { _error = "Seleziona un cliente"; return; }
+        _editing.Data = DateOnly.FromDateTime(_editingData);
+        try
+        {
+            if (_editing.Id == 0) await OrdiniSvc.CreateAsync(_editing);
+            else                  await OrdiniSvc.UpdateAsync(_editing);
+            _showForm = false; _editing = null;
+            await Reload();
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private void AskDelete(Ordine o) { _toDelete = o; _showDelete = true; }
+
+    private async Task ConfirmDelete()
+    {
+        if (_toDelete is null) return;
+        await OrdiniSvc.DeleteAsync(_toDelete.Id);
+        _showDelete = false; _toDelete = null;
+        await Reload();
+    }
+}

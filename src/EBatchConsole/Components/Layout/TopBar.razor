@@ -1,0 +1,136 @@
+@inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthProvider
+@inject IUserPrefs Prefs
+@inject UiBus UiBus
+
+<header class="eb-top">
+    <div class="eb-top__brand">
+        <div class="eb-logo">
+            <span class="eb-logo__mark">▣</span>
+            <span class="eb-logo__txt">EBATCH</span>
+            <span class="eb-logo__sub">Console · Elettrondata</span>
+        </div>
+    </div>
+
+    <nav class="eb-top__nav">
+        @foreach (var it in _items)
+        {
+            var active = _currentPage == it.Id ? "is-active" : "";
+            <button class="eb-top__navbtn @active" @onclick="() => Go(it.Url)">
+                <Icon Name="@it.IconName" Size="13" />
+                <span>@it.Label</span>
+            </button>
+        }
+    </nav>
+
+    <div class="eb-top__right">
+        @if (!_isCliente && _currentPage == "dashboard")
+        {
+            <button class="eb-top__kpi" @onclick="() => UiBus.RequestKpiStudio()" title="Personalizza KPI">
+                <Icon Name="dash" Size="12" />
+                <span>Personalizza KPI</span>
+            </button>
+        }
+        <div class="eb-top__env">
+            <span class="eb-top__env-dot"></span>
+            <span>@(_isCliente ? $"customer.elettrondata.it · {_email}" : "API · prod.elettrondata.it")</span>
+        </div>
+        <div class="eb-top__user">
+            <div class="eb-top__avatar">@_iniziali</div>
+            <div class="eb-top__userMeta">
+                <strong>@_nome</strong>
+                <span>@_ruolo</span>
+            </div>
+            <form action="Account/Logout" method="post" style="display:inline">
+                <AntiforgeryToken />
+                <input type="hidden" name="ReturnUrl" value="/Account/Login" />
+                <button type="submit" class="eb-top__logout" title="Esci">
+                    <Icon Name="x" Size="12" />
+                </button>
+            </form>
+        </div>
+    </div>
+</header>
+
+@code {
+    private record NavItem(string Id, string Label, string IconName, string Url);
+
+    private NavItem[] _items = Array.Empty<NavItem>();
+    private string _currentPage = "dashboard";
+    private bool _isCliente;
+    private string _nome = "—";
+    private string _ruolo = "—";
+    private string _iniziali = "?";
+    private string _email = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += (_, __) => { ResolvePage(); InvokeAsync(StateHasChanged); };
+
+        var st = await AuthProvider.GetAuthenticationStateAsync();
+        var u = st.User;
+        _ruolo = u.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Viewer";
+        _email = u.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
+            ?? u.Identity?.Name ?? "";
+        _nome = u.FindFirst("DisplayName")?.Value
+                ?? u.Identity?.Name?.Split('@')[0]
+                ?? "Utente";
+
+        _iniziali = string.Join("", _nome.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        _isCliente = _ruolo == Ruoli.Cliente;
+
+        var canPlanner = Ruoli.OperatoriTicket.Contains(_ruolo);
+        var canOrdini = Ruoli.GestoriOrdini.Contains(_ruolo);
+
+        var list = new List<NavItem>();
+        if (_isCliente)
+        {
+            list.Add(new NavItem("cliente", "Il mio account", "dash", "/cliente"));
+        }
+        else
+        {
+            list.Add(new NavItem("dashboard",  "Dashboard",   "dash",    "/dashboard"));
+            list.Add(new NavItem("operations", "Operations",  "history", "/operations"));
+            list.Add(new NavItem("admin",      "Anagrafiche", "plant",   "/admin/clienti"));
+            list.Add(new NavItem("contratti",  "Contratti",   "file",    "/admin/contratti"));
+            if (canOrdini) list.Add(new NavItem("ordini",  "Ordini", "file",  "/admin/ordini"));
+            if (canPlanner) list.Add(new NavItem("planner", "Planner", "history", "/planner"));
+            list.Add(new NavItem("anomalie", "Anomalie", "logs", "/anomalie"));
+            if (_ruolo == Ruoli.Admin || _ruolo == Ruoli.Amministrazione || _ruolo == Ruoli.Commerciale)
+                list.Add(new NavItem("solleciti", "Solleciti", "mail", "/admin/solleciti"));
+            list.Add(new NavItem("note",     "Note",     "file", "/note"));
+            list.Add(new NavItem("utenti",   "Utenti & Permessi", "users", "/utenti"));
+            list.Add(new NavItem("log",      "Log",       "logs", "/log"));
+            if (_ruolo == Ruoli.Admin)
+                list.Add(new NavItem("jobs", "Jobs", "history", "/admin/jobs"));
+        }
+        _items = list.ToArray();
+
+        ResolvePage();
+    }
+
+    private void ResolvePage()
+    {
+        var path = new Uri(Nav.Uri).AbsolutePath.Trim('/').ToLowerInvariant();
+        _currentPage = path switch
+        {
+            ""           => _isCliente ? "cliente" : "dashboard",
+            "dashboard"  => "dashboard",
+            "cliente"    => "cliente",
+            "operations" => "operations",
+            "utenti"     => "utenti",
+            "log"        => "log",
+            "anomalie"   => "anomalie",
+            "planner"    => "planner",
+            var p when p.StartsWith("admin/ordini")   => "ordini",
+            var p when p.StartsWith("admin/progetti") => "ordini",
+            var p when p.StartsWith("admin/variabili-sistema") => "ordini",
+            var p when p.StartsWith("admin/")         => "admin",
+            var p when p.StartsWith("careplan/")      => "dashboard",
+            _            => _currentPage,
+        };
+    }
+
+    private void Go(string url) => Nav.NavigateTo(url);
+}

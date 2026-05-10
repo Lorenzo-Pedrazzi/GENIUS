@@ -1,0 +1,16 @@
+﻿@using EBatchConsole.Components.Account.Shared
+@*
+   I tab sono "vivi" — TabHost mantiene un'istanza per ogni route aperta e mostra
+   solo quella attiva. Il <Router> serve ancora per le pagine di Account (Login/Register)
+   e per fare l'authorization check sulla rotta corrente. Per tutte le rotte applicative
+   il MainLayout sostituisce @Body con <TabHost>.
+*@
+<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <NotAuthorized>
+                <RedirectToLogin />
+            </NotAuthorized>
+        </AuthorizeRouteView>
+    </Found>
+</Router>

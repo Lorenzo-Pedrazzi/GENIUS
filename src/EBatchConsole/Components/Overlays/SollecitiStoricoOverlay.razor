@@ -1,0 +1,59 @@
+@inject IStoricoService Storico
+
+<Overlay Open="Open" OnClose="OnClose" Size="md"
+         Title="Storico solleciti"
+         Subtitle="@($"{Contratto?.Tipo} · {Impianto?.Nome}")">
+    <ChildContent>
+        @if (_items is null)
+        {
+        }
+        else if (_items.Count == 0)
+        {
+            <div style="padding: 24px; text-align: center; color: var(--fg-3);
+                font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase">
+                Nessun sollecito inviato
+            </div>
+        }
+        else
+        {
+            <table class="eb-tbl">
+                <thead><tr><th>Data</th><th>Oggetto</th><th>Stato</th></tr></thead>
+                <tbody>
+                    @foreach (var s in _items)
+                    {
+                        <tr>
+                            <td>@s.Data.ToString("yyyy-MM-dd")</td>
+                            <td>@s.Oggetto</td>
+                            <td>
+                                <Pill Kind="@(s.Stato == "aperto" ? "ok" : "mute")">@s.Stato</Pill>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public Impianto? Impianto { get; set; }
+    [Parameter] public Contratto? Contratto { get; set; }
+
+    private List<Sollecito>? _items;
+    private string _last = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Open && Impianto is not null && Contratto is not null)
+        {
+            var key = $"{Impianto.Id}|{Contratto.Slug}";
+            if (key != _last)
+            {
+                _items = await Storico.SollecitiAsync(Impianto.Id, Contratto.Slug);
+                _last = key;
+            }
+        }
+    }
+}

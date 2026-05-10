@@ -1,0 +1,117 @@
+@*
+  Pulsantino impostazioni minimo (cfr. PDF "Lista viste"):
+  "pulsantino che se cliccato apre in modo minimale le impostazioni dell'applicazione web (tema chiaro/scuro, lingua…)".
+
+  Mantenuto il punto di accesso al KPI Studio per gli utenti staff.
+*@
+@inject IUserPrefs Prefs
+@inject NavigationManager Nav
+
+<button class="eb-settings-fab" @onclick="() => _open = !_open" title="Impostazioni"
+        style="position:fixed;right:16px;bottom:16px;z-index:2147483645;border:1px solid var(--line-2);background:var(--surface);width:40px;height:40px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,0.12)">
+    <Icon Name="dash" Size="14" />
+</button>
+
+@if (_open)
+{
+    <aside style="position:fixed;right:16px;bottom:64px;z-index:2147483646;width:300px;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-md);box-shadow:0 12px 40px rgba(0,0,0,0.18);padding:14px;font-size:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <b style="font-size:12px">Impostazioni</b>
+            <button @onclick="() => _open = false" style="border:0;background:transparent;cursor:pointer;font-size:14px;color:var(--fg-3)">×</button>
+        </div>
+
+        <div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);margin-bottom:6px">Tema</div>
+        <div style="display:flex;gap:6px;margin-bottom:12px">
+            @foreach (var t in new[] { "light", "dark", "auto" })
+            {
+                var tt = t;
+                <button class="@($"eb-filters__btn{(_tema == tt ? " is-active" : "")}")"
+                        @onclick="@(() => SetTema(tt))" style="flex:1">@tt</button>
+            }
+        </div>
+
+        <div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);margin-bottom:6px">Lingua</div>
+        <div style="display:flex;gap:6px;margin-bottom:12px">
+            @foreach (var (code, label) in new[] { ("it", "italiano"), ("en", "english") })
+            {
+                var cc = code;
+                <button class="@($"eb-filters__btn{(_lingua == cc ? " is-active" : "")}")"
+                        @onclick="@(() => SetLingua(cc))" style="flex:1">@label</button>
+            }
+        </div>
+
+        <div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);margin-bottom:6px">Densità</div>
+        <div style="display:flex;gap:6px;margin-bottom:12px">
+            @foreach (var d in new[] { "compact", "comfortable" })
+            {
+                var dd = d;
+                <button class="@($"eb-filters__btn{(_density == dd ? " is-active" : "")}")"
+                        @onclick="@(() => SetDensity(dd))" style="flex:1">@dd</button>
+            }
+        </div>
+
+        <div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);margin-bottom:6px">Palette</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+            @foreach (var p in new[] { "ink", "dark", "blueprint" })
+            {
+                var pp = p;
+                <button class="@($"eb-filters__btn{(_palette == pp ? " is-active" : "")}")"
+                        @onclick="@(() => SetPalette(pp))" style="flex:1">@pp</button>
+            }
+        </div>
+
+        <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">
+            <Btn Kind="ghost" Full="true" OnClick="() => OpenStudio.InvokeAsync()">
+                <IconContent><Icon Name="dash" Size="11" /></IconContent>
+                <ChildContent>KPI Studio dashboard</ChildContent>
+            </Btn>
+        </div>
+    </aside>
+}
+
+@code {
+    [Parameter] public EventCallback OpenStudio { get; set; }
+
+    private string _density = "comfortable";
+    private string _palette = "ink";
+    private string _tema = "auto";
+    private string _lingua = "it";
+    private bool _open;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var p = await Prefs.GetAsync();
+        _density = p.Density;
+        _palette = p.Palette;
+        _tema = p.Tema;
+        _lingua = p.Lingua;
+    }
+
+    private async Task SetDensity(string v)
+    {
+        _density = v;
+        await Prefs.SetDensityAsync(v);
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
+
+    private async Task SetPalette(string v)
+    {
+        _palette = v;
+        await Prefs.SetPaletteAsync(v);
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
+
+    private async Task SetTema(string v)
+    {
+        _tema = v;
+        await Prefs.SetTemaAsync(v);
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
+
+    private async Task SetLingua(string v)
+    {
+        _lingua = v;
+        await Prefs.SetLinguaAsync(v);
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
+}

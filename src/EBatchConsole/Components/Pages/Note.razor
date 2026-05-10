@@ -1,0 +1,482 @@
+@page "/note"
+@page "/note/{PaginaId:int}"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@implements IAsyncDisposable
+
+@inject IPagineService PagineSvc
+@inject ITabService TabSvc
+@inject IUserIdProvider UserIdProvider
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>Note · @(_currentPage?.Titolo ?? "—")</PageTitle>
+
+<div class="eb-note">
+    <aside class="eb-note__sidebar">
+        <h3>Le mie pagine</h3>
+        <button class="eb-filters__btn" style="width:100%;margin-bottom:6px"
+                @onclick="@(() => CreateRoot(false))">+ Nuova pagina</button>
+        <button class="eb-filters__btn" style="width:100%;margin-bottom:14px"
+                @onclick="@(() => CreateRoot(true))">+ Nuova cartella</button>
+
+        <ul class="eb-note__tree">
+            @foreach (var node in _roots)
+            {
+                @RenderNode(node, 0)
+            }
+        </ul>
+    </aside>
+
+    <section class="eb-note__editor-wrap">
+        @if (_currentPage is null)
+        {
+            <div style="text-align:center;color:var(--fg-3);padding:80px 20px">
+                <p style="font-size:18px">📒 Le tue note personali</p>
+                <p style="font-size:13px;max-width:540px;margin:0 auto 14px">
+                    Crea pagine e cartelle. Usa la toolbar per i blocchi (titoli, liste, tabelle…)
+                    o il bottone "Link interno" per inserire un riferimento a licenze, clienti,
+                    impianti, contratti, ticket, anomalie, ecc.
+                </p>
+            </div>
+        }
+        else
+        {
+            @* ── TOOLBAR Word-like (sopra al titolo) ── *@
+            <div class="eb-tt-toolbar">
+                <div class="eb-tt-tg">
+                    <button class="eb-tt-btn" title="Annulla (Ctrl+Z)" @onclick="@(() => Cmd("undo"))">↶</button>
+                    <button class="eb-tt-btn" title="Ripeti (Ctrl+Y)" @onclick="@(() => Cmd("redo"))">↷</button>
+                </div>
+                <div class="eb-tt-sep"></div>
+                <div class="eb-tt-tg">
+                    <select class="eb-tt-sel" @onchange="OnHeadingChange" title="Stile paragrafo">
+                        <option value="p">Paragrafo</option>
+                        <option value="h1">Titolo 1</option>
+                        <option value="h2">Titolo 2</option>
+                        <option value="h3">Titolo 3</option>
+                    </select>
+                </div>
+                <div class="eb-tt-sep"></div>
+                <div class="eb-tt-tg">
+                    <button class="eb-tt-btn" title="Grassetto (Ctrl+B)" @onclick="@(() => Cmd("bold"))"><b>B</b></button>
+                    <button class="eb-tt-btn" title="Corsivo (Ctrl+I)" @onclick="@(() => Cmd("italic"))"><i>I</i></button>
+                    <button class="eb-tt-btn" title="Sottolineato" @onclick="@(() => Cmd("underline"))" style="text-decoration:underline">U</button>
+                    <button class="eb-tt-btn" title="Barrato" @onclick="@(() => Cmd("strike"))" style="text-decoration:line-through">S</button>
+                    <button class="eb-tt-btn" title="Codice inline" @onclick="@(() => Cmd("code"))">{ }</button>
+                </div>
+                <div class="eb-tt-sep"></div>
+                <div class="eb-tt-tg">
+                    <button class="eb-tt-btn" title="Lista puntata" @onclick="@(() => Cmd("bulletList"))">• ─</button>
+                    <button class="eb-tt-btn" title="Lista numerata" @onclick="@(() => Cmd("orderedList"))">1.</button>
+                    <button class="eb-tt-btn" title="Citazione" @onclick="@(() => Cmd("blockquote"))">❝</button>
+                    <button class="eb-tt-btn" title="Codice (blocco)" @onclick="@(() => Cmd("codeBlock"))">{}</button>
+                </div>
+                <div class="eb-tt-sep"></div>
+                <div class="eb-tt-tg">
+                    <button class="eb-tt-btn" title="Inserisci tabella 3×3" @onclick="@(() => Cmd("insertTable"))">▦</button>
+                    <button class="eb-tt-btn" title="Aggiungi riga sotto" @onclick="@(() => Cmd("addRowAfter"))">▦+R</button>
+                    <button class="eb-tt-btn" title="Elimina riga" @onclick="@(() => Cmd("deleteRow"))">▦−R</button>
+                    <button class="eb-tt-btn" title="Aggiungi colonna a destra" @onclick="@(() => Cmd("addColumnAfter"))">▦+C</button>
+                    <button class="eb-tt-btn" title="Elimina colonna" @onclick="@(() => Cmd("deleteColumn"))">▦−C</button>
+                    <button class="eb-tt-btn" title="Elimina tabella" @onclick="@(() => Cmd("deleteTable"))">▦✕</button>
+                    <button class="eb-tt-btn" title="Riga separatrice" @onclick="@(() => Cmd("hr"))">─</button>
+                    <button class="eb-tt-btn" title="Link esterno" @onclick="OpenExternalLink">🌐</button>
+                </div>
+                <div class="eb-tt-sep"></div>
+                <div class="eb-tt-tg">
+                    <button class="eb-tt-btn eb-tt-btn--primary" title="Inserisci riferimento interno"
+                            @onclick="OpenRefPicker">🔗 Link interno</button>
+                </div>
+                <div class="eb-tt-spacer"></div>
+                <div class="eb-tt-status">@_savingMsg</div>
+            </div>
+
+            <div class="eb-note__hd">
+                <span class="eb-note__icon-pick" @onclick="ToggleIconPicker" title="Cambia icona">@_currentPage.Icona</span>
+                @if (_showIconPicker)
+                {
+                    <div class="eb-note__icon-row">
+                        @foreach (var ic in new[] {"📄","📁","📒","📝","✅","🔧","🛠️","💡","📌","🚀","⚠️","🎯","💾","🔑","🏭"})
+                        {
+                            var ii = ic;
+                            <button class="eb-filters__btn" style="padding:4px 8px;font-size:16px"
+                                    @onclick="@(() => SetIcon(ii))">@ii</button>
+                        }
+                    </div>
+                }
+                <input class="eb-note__title"
+                       value="@_currentPage.Titolo"
+                       @onchange="OnTitleChange"
+                       placeholder="Senza titolo" />
+            </div>
+
+            <div id="@_editorHostId" class="eb-note__editor" @ref="_editorHost"></div>
+        }
+    </section>
+</div>
+
+@* ── Overlay picker link interno ── *@
+<Overlay Open="_showRefPicker" OnClose="() => _showRefPicker = false" Size="md" Title="Cerca riferimento da inserire">
+    <ChildContent>
+        <input class="eb-input" autofocus
+               style="width:100%;margin-bottom:10px"
+               placeholder="cerca licenza, cliente, impianto, contratto, ordine, ticket…"
+               value="@_refQuery"
+               @oninput="OnRefSearch" />
+        <div class="eb-tt-tg" style="margin-bottom:10px;flex-wrap:wrap">
+            @foreach (var f in _refFilters)
+            {
+                var ff = f;
+                var on = _refTipoFiltro == ff;
+                <button class="@($"eb-filters__btn{(on ? " is-active" : "")}")"
+                        @onclick="@(() => SetRefFilter(ff))">
+                    @LblFilter(ff)
+                </button>
+            }
+        </div>
+        <div style="max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-md)">
+            @if (_refLoading)
+            {
+                <div style="padding:14px;color:var(--fg-3);text-align:center">Cerco…</div>
+            }
+            else if (_refHitsFiltered.Count == 0)
+            {
+                <div style="padding:14px;color:var(--fg-3);text-align:center">Nessun risultato.</div>
+            }
+            else
+            {
+                @foreach (var h in _refHitsFiltered)
+                {
+                    var hh = h;
+                    <div class="eb-slash__item" @onclick="@(() => InsertRef(hh))" style="cursor:pointer">
+                        <span class="eb-slash__icon">@IconForType(h.Tipo)</span>
+                        <span class="eb-slash__lbl">
+                            <b>@h.Titolo</b>
+                            @if (!string.IsNullOrEmpty(h.Sottotitolo))
+                            {
+                                <text><br><small style="color:var(--fg-3)">@h.Sottotitolo</small></text>
+                            }
+                        </span>
+                        <span class="eb-slash__type">@h.Tipo</span>
+                    </div>
+                }
+            }
+        </div>
+    </ChildContent>
+</Overlay>
+
+@* ── Overlay link esterno ── *@
+<Overlay Open="_showExtLink" OnClose="() => _showExtLink = false" Size="sm" Title="Inserisci link esterno">
+    <ChildContent>
+        <Field Label="URL">
+            <InputText @bind-Value="_extLinkUrl" class="eb-input" placeholder="https://…" />
+        </Field>
+        <Field Label="Testo (opzionale)">
+            <InputText @bind-Value="_extLinkText" class="eb-input" />
+        </Field>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+            <Btn Kind="ghost" OnClick="() => _showExtLink = false"><ChildContent>Annulla</ChildContent></Btn>
+            <Btn Kind="primary" OnClick="ConfermaExtLink"><ChildContent>Inserisci</ChildContent></Btn>
+        </div>
+    </ChildContent>
+</Overlay>
+
+@code {
+    [Parameter] public int? PaginaId { get; set; }
+
+    private string? _userId;
+    private List<Pagina> _all = new();
+    private List<Pagina> _roots = new();
+    private Pagina? _currentPage;
+    private ElementReference _editorHost;
+    // Id univoco dell'host: se ci sono più tab Note aperti contemporaneamente nel TabHost,
+    // il vecchio id="eb-tt-host" duplicava nel DOM e getElementById sceglieva il tab nascosto.
+    private readonly string _editorHostId = "eb-tt-host-" + Guid.NewGuid().ToString("N")[..8];
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _editor;
+    private DotNetObjectReference<Note>? _selfRef;
+    private string _savingMsg = "";
+    private bool _showIconPicker;
+
+    // Ref picker
+    private bool _showRefPicker;
+    private bool _refLoading;
+    private string _refQuery = "";
+    private string _refTipoFiltro = "tutti";
+    private List<NoteApiHit> _refHits = new();
+    private List<NoteApiHit> _refHitsFiltered = new();
+    private CancellationTokenSource? _refCts;
+
+    private static readonly string[] _refFilters = new[] {
+        "tutti","licenza","cliente","impianto","contratto","ordine",
+        "ticket","anomalia","careplan","backup","file","utente"
+    };
+
+    // Ext link
+    private bool _showExtLink;
+    private string _extLinkUrl = "";
+    private string _extLinkText = "";
+
+    public record NoteApiHit(string Tipo, string Id, string Titolo, string Sottotitolo, string Url);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _userId = await UserIdProvider.GetUserIdAsync();
+        if (_userId is null) return;
+        await ReloadTree();
+        if (PaginaId is not null)
+            _currentPage = _all.FirstOrDefault(p => p.Id == PaginaId.Value);
+        else
+            _currentPage = _all.FirstOrDefault(p => !p.IsCartella);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/note-editor.js");
+            _selfRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("eval",
+                "window._setBlazorNavRef = (r) => { window._blazorNavRef = r; };" +
+                "window._blazorLink = (url) => { if (window._blazorNavRef) window._blazorNavRef.invokeMethodAsync('OpenInTab', url); };" +
+                "window._blazorOpenRefPicker = () => { if (window._blazorNavRef) window._blazorNavRef.invokeMethodAsync('OpenRefPickerJs'); };");
+            await JS.InvokeVoidAsync("_setBlazorNavRef", _selfRef);
+        }
+        if (_currentPage is not null && _module is not null && _editor is null)
+        {
+            _editor = await _module.InvokeAsync<IJSObjectReference>(
+                "createEditor", _editorHostId, new {
+                    contentJson = _currentPage.ContentJson,
+                    paginaId = _currentPage.Id,
+                });
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (PaginaId is null || _all.Count == 0 || _userId is null) return;
+        if (_currentPage?.Id == PaginaId) return;
+        var newPage = _all.FirstOrDefault(p => p.Id == PaginaId.Value);
+        if (newPage is null) return;
+        _currentPage = newPage;
+        if (_editor is not null && _module is not null)
+        {
+            await _module.InvokeVoidAsync("setEditorContent", _editor, _currentPage.ContentJson);
+        }
+    }
+
+    [JSInvokable]
+    public Task OpenInTab(string url)
+    {
+        Nav.NavigateTo(url);
+        return Task.CompletedTask;
+    }
+
+    [JSInvokable]
+    public async Task OpenRefPickerJs()
+    {
+        await OpenRefPicker();
+        StateHasChanged();
+    }
+
+    private async Task Cmd(string id)
+    {
+        if (_editor is null || _module is null) return;
+        await _module.InvokeVoidAsync("execCommand", _editor, id);
+    }
+
+    private async Task OnHeadingChange(ChangeEventArgs e)
+    {
+        var v = e.Value?.ToString() ?? "p";
+        await Cmd("heading:" + v);
+    }
+
+    private void OpenExternalLink()
+    {
+        _extLinkUrl = "https://";
+        _extLinkText = "";
+        _showExtLink = true;
+    }
+
+    private async Task ConfermaExtLink()
+    {
+        if (_editor is null || _module is null) return;
+        if (string.IsNullOrWhiteSpace(_extLinkUrl)) { _showExtLink = false; return; }
+        await _module.InvokeVoidAsync("insertExternalLink", _editor, _extLinkUrl.Trim(), _extLinkText.Trim());
+        _showExtLink = false;
+    }
+
+    private async Task OpenRefPicker()
+    {
+        _refQuery = "";
+        _refTipoFiltro = "tutti";
+        _refHits = new();
+        _refHitsFiltered = new();
+        _showRefPicker = true;
+        await DoRefSearch("");
+    }
+
+    private async Task OnRefSearch(ChangeEventArgs e)
+    {
+        _refQuery = e.Value?.ToString() ?? "";
+        await DoRefSearch(_refQuery);
+    }
+
+    private async Task SetRefFilter(string f)
+    {
+        _refTipoFiltro = f;
+        await DoRefSearch(_refQuery);
+    }
+
+    private async Task DoRefSearch(string q)
+    {
+        if (_userId is null) return;
+        _refCts?.Cancel();
+        _refCts = new CancellationTokenSource();
+        _refLoading = true;
+        StateHasChanged();
+        try
+        {
+            // Chiamata diretta al servizio: l'HttpClient interno non avrebbe i cookie
+            // di sessione e l'API REST tornerebbe 401.
+            var tipo = _refTipoFiltro == "tutti" ? null : _refTipoFiltro;
+            var hits = await PagineSvc.SearchRefsAsync(_userId, q ?? "", take: 32, tipo);
+            _refHits = hits.Select(h => new NoteApiHit(h.Tipo, h.Id, h.Titolo, h.Sottotitolo, h.Url)).ToList();
+            _refHitsFiltered = _refHits;
+        }
+        catch (OperationCanceledException) { }
+        catch { _refHits = new(); _refHitsFiltered = new(); }
+        finally { _refLoading = false; StateHasChanged(); }
+    }
+
+    private async Task InsertRef(NoteApiHit h)
+    {
+        if (_editor is null || _module is null) return;
+        await _module.InvokeVoidAsync("insertInternalLink", _editor, h.Url, h.Tipo, h.Id, h.Titolo);
+        _showRefPicker = false;
+    }
+
+    private static string IconForType(string t) => t switch
+    {
+        "licenza" => "🔑", "cliente" => "👥", "impianto" => "🏭",
+        "contratto" => "📄", "ordine" => "🧾", "ticket" => "🎫",
+        "anomalia" => "⚠️", "careplan" => "🛡️", "backup" => "💾",
+        "file" => "📎", "utente" => "👤", _ => "🔗",
+    };
+    private static string LblFilter(string f) => f switch
+    {
+        "tutti" => "Tutti", "licenza" => "🔑 Licenze", "cliente" => "👥 Clienti",
+        "impianto" => "🏭 Impianti", "contratto" => "📄 Contratti",
+        "ordine" => "🧾 Ordini", "ticket" => "🎫 Ticket",
+        "anomalia" => "⚠️ Anomalie", "careplan" => "🛡️ CarePlan",
+        "backup" => "💾 Backup", "file" => "📎 File", "utente" => "👤 Utenti",
+        _ => f,
+    };
+
+    private RenderFragment RenderNode(Pagina p, int depth) => __builder =>
+    {
+        var children = _all.Where(c => c.ParentId == p.Id).OrderBy(c => c.Ordine).ToList();
+        var isActive = _currentPage?.Id == p.Id;
+        var classes = "eb-note__node" + (isActive ? " is-active" : "");
+        var pp = p;
+        <li>
+            <div class="@classes" style="padding-left:@(8 + depth*14)px"
+                 @onclick="@(() => NavigateToPage(pp))">
+                <span>@p.Icona</span>
+                <span>@p.Titolo</span>
+                <span class="eb-note__node-actions">
+                    <button class="eb-note__node-btn" title="Aggiungi sotto"
+                            @onclick:stopPropagation
+                            @onclick="@(() => AddChild(pp))">＋</button>
+                    <button class="eb-note__node-btn" title="Elimina"
+                            @onclick:stopPropagation
+                            @onclick="@(() => DeletePage(pp))">🗑</button>
+                </span>
+            </div>
+            @if (children.Count > 0)
+            {
+                <ul class="eb-note__tree">
+                    @foreach (var child in children)
+                    {
+                        @RenderNode(child, depth + 1)
+                    }
+                </ul>
+            }
+        </li>
+    };
+
+    private async Task ReloadTree()
+    {
+        if (_userId is null) return;
+        _all = await PagineSvc.AllByOwnerAsync(_userId);
+        _roots = _all.Where(p => p.ParentId is null).OrderBy(p => p.Ordine).ToList();
+    }
+
+    private void NavigateToPage(Pagina p) => Nav.NavigateTo($"/note/{p.Id}");
+
+    private async Task CreateRoot(bool isCartella)
+    {
+        if (_userId is null) return;
+        var id = await PagineSvc.CreateAsync(new Pagina
+        {
+            OwnerId = _userId, IsCartella = isCartella,
+            Titolo = isCartella ? "Nuova cartella" : "Nuova pagina",
+            Icona = isCartella ? "📁" : "📄",
+        });
+        await ReloadTree();
+        Nav.NavigateTo($"/note/{id}");
+    }
+
+    private async Task AddChild(Pagina parent)
+    {
+        if (_userId is null) return;
+        var id = await PagineSvc.CreateAsync(new Pagina
+        {
+            OwnerId = _userId, ParentId = parent.Id,
+            Titolo = "Nuova pagina", Icona = "📄",
+        });
+        await ReloadTree();
+        Nav.NavigateTo($"/note/{id}");
+    }
+
+    private async Task DeletePage(Pagina p)
+    {
+        if (_userId is null) return;
+        await PagineSvc.DeleteAsync(p.Id, _userId);
+        await ReloadTree();
+        if (_currentPage?.Id == p.Id)
+        {
+            _currentPage = _all.FirstOrDefault();
+            Nav.NavigateTo(_currentPage is null ? "/note" : $"/note/{_currentPage.Id}");
+        }
+    }
+
+    private async Task OnTitleChange(ChangeEventArgs e)
+    {
+        if (_currentPage is null || _userId is null) return;
+        var titolo = e.Value?.ToString() ?? "";
+        _currentPage.Titolo = titolo;
+        await PagineSvc.RinominaAsync(_currentPage.Id, _userId, titolo, _currentPage.Icona);
+        _savingMsg = $"salvato {DateTime.Now:HH:mm:ss}";
+    }
+
+    private void ToggleIconPicker() => _showIconPicker = !_showIconPicker;
+
+    private async Task SetIcon(string ic)
+    {
+        if (_currentPage is null || _userId is null) return;
+        _currentPage.Icona = ic;
+        _showIconPicker = false;
+        await PagineSvc.RinominaAsync(_currentPage.Id, _userId, _currentPage.Titolo, ic);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { if (_module is not null && _editor is not null)
+                await _module.InvokeVoidAsync("destroyEditor", _editor); } catch { }
+        if (_editor is not null) await _editor.DisposeAsync();
+        if (_module is not null) await _module.DisposeAsync();
+        _selfRef?.Dispose();
+    }
+}

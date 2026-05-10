@@ -1,0 +1,102 @@
+@implements IDisposable
+@inject ITabService TabSvc
+@inject NavigationManager Nav
+@inject IUserIdProvider UserIdProvider
+
+@*
+   Barra dei tab: SOLO vista. La sincronizzazione (apertura/attivazione tab in base
+   alla URL corrente) è centralizzata in TabHost, in modo da non avere due componenti
+   che fanno query/insert in parallelo sul DbContext.
+   TabBar si ricarica al LocationChanged dopo un breve delay (per dare a TabHost il
+   tempo di sincronizzare il DB).
+*@
+
+@if (_userId is not null && _tabs.Count > 0)
+{
+    <nav class="eb-tabbar" aria-label="Tab aperti">
+        <div class="eb-tabbar__list">
+            @foreach (var t in _tabs)
+            {
+                var tt = t;
+                var classes = "eb-tabbar__tab" + (t.Attivo ? " is-active" : "");
+                <div class="@classes" @onclick="@(() => Activate(tt))" title="@t.Route">
+                    <span class="eb-tabbar__icon">@t.Icona</span>
+                    <span class="eb-tabbar__title">@t.Titolo</span>
+                    <button class="eb-tabbar__close"
+                            @onclick:stopPropagation
+                            @onclick="@(() => Close(tt))"
+                            aria-label="Chiudi tab">×</button>
+                </div>
+            }
+        </div>
+        @if (_tabs.Count > 0)
+        {
+            <button class="eb-tabbar__chiudi-tutti" @onclick="CloseAll"
+                    title="Chiudi tutti i tab">Chiudi tutti</button>
+        }
+    </nav>
+}
+
+@code {
+    private List<UserTab> _tabs = new();
+    private string? _userId;
+    private readonly SemaphoreSlim _lock = new(1, 1);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _userId = await UserIdProvider.GetUserIdAsync();
+        if (_userId is null) return;
+        Nav.LocationChanged += OnLocationChanged;
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        if (_userId is null) return;
+        await _lock.WaitAsync();
+        try { _tabs = await TabSvc.GetByOwnerAsync(_userId); }
+        finally { _lock.Release(); }
+        StateHasChanged();
+    }
+
+    private async void OnLocationChanged(object? s, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        // Diamo a TabHost (che sta facendo la sync) il tempo di committare le modifiche
+        await Task.Delay(80);
+        await Reload();
+    }
+
+    private async Task Activate(UserTab t)
+    {
+        if (_userId is null) return;
+        var route = t.Route.StartsWith("/") ? t.Route : "/" + t.Route;
+        Nav.NavigateTo(route);
+    }
+
+    private async Task Close(UserTab t)
+    {
+        if (_userId is null) return;
+        bool eraAttivo = t.Attivo;
+        await TabSvc.CloseAsync(_userId, t.Id);
+        await Reload();
+        if (eraAttivo)
+        {
+            var nuovoAttivo = _tabs.FirstOrDefault(x => x.Attivo);
+            if (nuovoAttivo is not null) Nav.NavigateTo(nuovoAttivo.Route);
+            else Nav.NavigateTo("/dashboard");
+        }
+    }
+
+    private async Task CloseAll()
+    {
+        if (_userId is null) return;
+        await TabSvc.CloseAllAsync(_userId);
+        Nav.NavigateTo("/dashboard");
+        await Reload();
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

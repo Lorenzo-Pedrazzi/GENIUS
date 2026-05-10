@@ -1,0 +1,196 @@
+@page "/admin/contratti"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "StaffInterno")]
+@using Microsoft.EntityFrameworkCore
+
+@inject Data.ApplicationDbContext Db
+@inject IClientiService ClientiSvc
+@inject IImpiantiService ImpiantiSvc
+@inject DateProvider Now
+
+<PageTitle>Contratti · Vista multi-impianto</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Contratti · Vista per impianto</h1>
+                <p>
+                    Una <b>riga per impianto</b> (riunione 2026-05-07: «<i>una ricerca scolastica,
+                    una riga per l'impianto</i>»). Pensata per clienti multi-impianto come
+                    Heidelberg / In.Cam / Holcim (100+ impianti su un'unica commessa cliente).
+                </p>
+            </div>
+            <div class="eb-page__actions">
+                <a class="eb-filters__btn" href="/admin/licenze">Licenze</a>
+                <a class="eb-filters__btn" href="/admin/impianti">Impianti</a>
+            </div>
+        </div>
+
+        <div class="eb-stat-strip">
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Righe totali</div><div class="eb-stat-strip__val">@_righe.Count</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Impianti coperti</div><div class="eb-stat-strip__val">@_righe.Select(r => r.ImpiantoId).Distinct().Count()</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Clienti</div><div class="eb-stat-strip__val">@_righe.Select(r => r.ClienteId).Distinct().Count()</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">In scadenza ≤ 90gg</div><div class="eb-stat-strip__val" style="color:var(--warn)">@_righe.Count(r => r.GiorniAScadenza is >= 0 and <= 90)</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Scaduti</div><div class="eb-stat-strip__val" style="color:var(--err)">@_righe.Count(r => r.GiorniAScadenza < 0)</div></div>
+        </div>
+
+        <div class="eb-filters">
+            <select class="eb-input" value="@_clienteF" @onchange="e => _clienteF = e.Value?.ToString() ?? string.Empty">
+                <option value="">— tutti i clienti —</option>
+                @foreach (var c in _clienti.OrderBy(c => c.RagSoc))
+                {
+                    <option value="@c.Id">@c.RagSoc (@_righe.Count(r => r.ClienteId == c.Id))</option>
+                }
+            </select>
+            <select class="eb-input" value="@_tipoF" @onchange="e => _tipoF = e.Value?.ToString() ?? string.Empty">
+                <option value="">— tutte le tipologie —</option>
+                @foreach (var t in _tipiUnici)
+                {
+                    <option value="@t">@LabelTipo(t)</option>
+                }
+            </select>
+            <select class="eb-input" value="@_statoF" @onchange="e => _statoF = e.Value?.ToString() ?? string.Empty">
+                <option value="">— tutti gli stati —</option>
+                <option value="attivo">Attivo</option>
+                <option value="in scadenza">In scadenza</option>
+                <option value="scaduto">Scaduto</option>
+                <option value="aperto">Aperto (senza scadenza)</option>
+            </select>
+            <input class="eb-input" placeholder="cerca per impianto / contratto / commessa…"
+                   value="@_q" @oninput="e => _q = e.Value?.ToString() ?? string.Empty" style="width:280px" />
+            <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--fg-3)">
+                @Filtered.Count() / @_righe.Count
+            </span>
+        </div>
+
+        <div class="eb-tbl-wrap">
+            <table class="eb-tbl">
+                <thead><tr>
+                    <th>Cliente</th><th>Impianto</th><th>Tipo</th><th>Slug</th>
+                    <th>Stato</th><th>Pagato</th><th class="eb-tbl__num">Prezzo</th>
+                    <th>Scadenza</th><th class="eb-tbl__num">Ore residue</th><th></th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var r in Filtered)
+                    {
+                        var color = r.GiorniAScadenza < 0 ? "var(--err)"
+                                  : r.GiorniAScadenza < 90 ? "var(--warn)" : "var(--fg-3)";
+                        <tr>
+                            <td><b>@r.ClienteRagSoc</b></td>
+                            <td>
+                                <span class="eb-mono">@r.ImpiantoId</span>
+                                <small style="color:var(--fg-3);margin-left:4px">@r.ImpiantoNome</small>
+                            </td>
+                            <td><Pill>@LabelTipo(r.TipoCanonico)</Pill></td>
+                            <td class="eb-mono"><small>@r.Slug</small></td>
+                            <td>
+                                @if (r.ScadenzaAperta) { <Pill Kind="default">aperto</Pill> }
+                                else
+                                {
+                                    <Pill Kind="@(r.Stato == "attivo" ? "ok" : r.Stato == "in scadenza" ? "warn" : "err")">@r.Stato</Pill>
+                                }
+                            </td>
+                            <td><Pill Kind="@(r.Pagato ? "ok" : "err")">@(r.Pagato ? "✓" : "✕")</Pill></td>
+                            <td class="eb-tbl__num">€ @r.Prezzo.ToString("N0", _it)</td>
+                            <td>
+                                @if (r.ScadenzaAperta) { <small>—</small> }
+                                else
+                                {
+                                    @r.DataScadenza.ToString("yyyy-MM-dd")
+                                    <small style="color:@color;margin-left:4px;font-family:var(--mono)">
+                                        @(r.GiorniAScadenza < 0 ? $"({Math.Abs(r.GiorniAScadenza)}gg fa)" : $"+{r.GiorniAScadenza}gg")
+                                    </small>
+                                }
+                            </td>
+                            <td class="eb-tbl__num">
+                                @if (r.OreAssistenzaResidue.HasValue && r.OreAssistenzaTotali.HasValue)
+                                {
+                                    <text>@r.OreAssistenzaResidue / @r.OreAssistenzaTotali h</text>
+                                }
+                                else { <text>—</text> }
+                            </td>
+                            <td>
+                                <a class="eb-filters__btn" href="/admin/impianti#@r.ImpiantoId">Apri</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (!Filtered.Any())
+            {
+                <div style="padding:40px;text-align:center;color:var(--fg-3)">Nessun contratto con questi filtri.</div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private record Riga(
+        int Id,
+        string ClienteId, string ClienteRagSoc,
+        string ImpiantoId, string ImpiantoNome,
+        string TipoCanonico, string Slug,
+        string Stato, bool Pagato, decimal Prezzo,
+        DateOnly DataScadenza, bool ScadenzaAperta, int GiorniAScadenza,
+        int? OreAssistenzaTotali, int? OreAssistenzaResidue);
+
+    private List<Riga> _righe = new();
+    private List<Cliente> _clienti = new();
+    private List<string> _tipiUnici = new();
+    private string _clienteF = "", _tipoF = "", _statoF = "", _q = "";
+    private static readonly System.Globalization.CultureInfo _it = new("it-IT");
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        _clienti = await ClientiSvc.AllAsync();
+        var imps = await ImpiantiSvc.AllAsync();
+        var clientiMap = _clienti.ToDictionary(c => c.Id);
+        var impMap = imps.ToDictionary(i => i.Id);
+
+        var contratti = await Db.Contratti.AsNoTracking()
+            .OrderBy(c => c.ImpiantoId).ToListAsync();
+
+        _righe = contratti.Select(c =>
+        {
+            var imp = impMap.GetValueOrDefault(c.ImpiantoId);
+            var cli = imp is not null ? clientiMap.GetValueOrDefault(imp.ClienteId) : null;
+            var giorni = c.ScadenzaAperta ? int.MaxValue : Now.GiorniAScadenza(c.DataScadenza);
+            return new Riga(
+                c.Id,
+                cli?.Id ?? "", cli?.RagSoc ?? "—",
+                c.ImpiantoId, imp?.Nome ?? "",
+                c.TipoCanonico, c.Slug,
+                c.ScadenzaAperta ? "aperto" : c.Stato,
+                c.Pagato, c.Prezzo,
+                c.DataScadenza, c.ScadenzaAperta, giorni,
+                c.OreAssistenzaTotali, c.OreAssistenzaResidue);
+        }).ToList();
+        _tipiUnici = _righe.Select(r => r.TipoCanonico).Distinct().OrderBy(s => s).ToList();
+    }
+
+    private IEnumerable<Riga> Filtered => _righe.Where(r =>
+        (string.IsNullOrEmpty(_clienteF) || r.ClienteId == _clienteF) &&
+        (string.IsNullOrEmpty(_tipoF) || r.TipoCanonico == _tipoF) &&
+        (string.IsNullOrEmpty(_statoF) || r.Stato == _statoF) &&
+        (string.IsNullOrEmpty(_q)
+            || r.ImpiantoId.Contains(_q, StringComparison.OrdinalIgnoreCase)
+            || r.Slug.Contains(_q, StringComparison.OrdinalIgnoreCase)
+            || r.ClienteRagSoc.Contains(_q, StringComparison.OrdinalIgnoreCase)
+            || r.ImpiantoNome.Contains(_q, StringComparison.OrdinalIgnoreCase)));
+
+    private static string LabelTipo(string t) => t switch
+    {
+        "licenza" => "Licenza",
+        "assistenza" => "Assistenza",
+        "manutenzione" => "Manutenzione",
+        "careplan" => "Care Plan",
+        "canoni_cartografici" => "Canoni cartografici",
+        "contratto_ore" => "Contratto a ore",
+        "assistenza_costruttore" => "Assistenza costruttore (aperto)",
+        "contratto_base" => "Contratto base (1 anno)",
+        _ => t,
+    };
+}

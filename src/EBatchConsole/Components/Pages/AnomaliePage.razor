@@ -1,0 +1,123 @@
+﻿@page "/anomalie"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "StaffInterno")]
+
+@inject IAnomalieService AnoSvc
+@inject IImpiantiService ImpiantiSvc
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Anomalie Â· EBATCH Console</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Anomalie</h1>
+                <p>Eccezioni del software EBATCH e anomalie di impianto raccolte dagli heartbeat.</p>
+            </div>
+        </div>
+
+        <div class="eb-stat-strip">
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Totale</div><div class="eb-stat-strip__val">@_items.Count</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Aperte</div><div class="eb-stat-strip__val" style="color:var(--err)">@_items.Count(a => !a.Risolta)</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Risolte</div><div class="eb-stat-strip__val" style="color:var(--ok)">@_items.Count(a => a.Risolta)</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Critiche aperte</div><div class="eb-stat-strip__val" style="color:var(--err)">@_items.Count(a => !a.Risolta && a.Livello == "critical")</div></div>
+        </div>
+
+        <div class="eb-filters">
+            <div class="eb-filters__group">
+                @foreach (var f in new[] { "tutte", "aperte", "risolte" })
+                {
+                    var ff = f;
+                    <button class="@($"eb-filters__btn{(_filter == ff ? " is-active" : "")}")" @onclick="@(() => _filter = ff)">@ff</button>
+                }
+            </div>
+            <div class="eb-filters__group">
+                @foreach (var l in new[] { "all", "info", "warn", "error", "critical" })
+                {
+                    var ll = l;
+                    <button class="@($"eb-filters__btn{(_lvl == ll ? " is-active" : "")}")" @onclick="@(() => _lvl = ll)">@ll</button>
+                }
+            </div>
+            <select class="eb-input" value="@_impiantoF" @onchange="e => _impiantoF = e.Value?.ToString() ?? string.Empty">
+                <option value="">â€” tutti gli impianti â€”</option>
+                @foreach (var i in _impianti)
+                {
+                    <option value="@i.Id">@i.Id Â· @i.Nome</option>
+                }
+            </select>
+        </div>
+
+        <div class="eb-tbl-wrap">
+            <table class="eb-tbl">
+                <thead><tr>
+                    <th>Timestamp</th><th>Impianto</th><th>Origine</th><th>Livello</th>
+                    <th>Codice</th><th>Descrizione</th><th>Stato</th><th></th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var a in Filtered)
+                    {
+                        var aa = a;
+                        <tr>
+                            <td>@a.Ts.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>@a.ImpiantoId</td>
+                            <td><Pill>@a.Origine</Pill></td>
+                            <td><Pill Kind="@(a.Livello switch { "info" => "ok", "warn" => "warn", _ => "err" })">@a.Livello</Pill></td>
+                            <td class="eb-mono">@a.Codice</td>
+                            <td>@a.Descrizione</td>
+                            <td>
+                                @if (a.Risolta)
+                                {
+                                    <Pill Kind="ok">risolta da @a.RisoltaDa</Pill>
+                                }
+                                else
+                                {
+                                    <Pill Kind="warn">aperta</Pill>
+                                }
+                            </td>
+                            <td>
+                                @if (!a.Risolta)
+                                {
+                                    <Btn Kind="ghost" OnClick="@(() => Risolvi(aa))"><ChildContent>Segna risolta</ChildContent></Btn>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<Anomalia> _items = new();
+    private List<Impianto> _impianti = new();
+    private string _filter = "tutte", _lvl = "all", _impiantoF = "";
+    private string _user = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var st = await AuthState.GetAuthenticationStateAsync();
+        var email = st.User?.Identity?.Name ?? "";
+        _user = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        _items = await AnoSvc.AllAsync();
+        _impianti = await ImpiantiSvc.AllAsync();
+    }
+
+    private IEnumerable<Anomalia> Filtered =>
+        _items.Where(a =>
+            (_filter == "tutte" || (_filter == "aperte" ? !a.Risolta : a.Risolta)) &&
+            (_lvl == "all" || a.Livello == _lvl) &&
+            (string.IsNullOrEmpty(_impiantoF) || a.ImpiantoId == _impiantoF));
+
+    private async Task Risolvi(Anomalia a)
+    {
+        await AnoSvc.RisolviAsync(a.Id, _user);
+        await Reload();
+    }
+}

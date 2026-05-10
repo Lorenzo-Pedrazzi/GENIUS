@@ -1,0 +1,439 @@
+@page "/admin/licenze"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Admin")]
+
+@inject ILicenzeService LicenzeSvc
+@inject IClientiService ClientiSvc
+@inject IImpiantiService ImpiantiSvc
+@inject DateProvider Now
+
+<PageTitle>Anagrafiche · Licenze</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Anagrafiche · Licenze</h1>
+                <p>Gestione licenze cliente: tipo, copertura, moduli, scadenze e rinnovi.</p>
+            </div>
+            <div class="eb-page__actions">
+                <a href="/admin/clienti" class="eb-filters__btn">Clienti</a>
+                <a href="/admin/impianti" class="eb-filters__btn">Impianti</a>
+                <Btn Kind="primary" OnClick="NewLic">
+                    <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                    <ChildContent>Nuova licenza</ChildContent>
+                </Btn>
+            </div>
+        </div>
+
+        <div class="eb-stat-strip">
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Totale</div><div class="eb-stat-strip__val">@_licenze.Count</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Attive</div><div class="eb-stat-strip__val" style="color:var(--ok)">@_licenze.Count(l => l.Stato == "attiva")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">In scadenza</div><div class="eb-stat-strip__val" style="color:var(--warn)">@_licenze.Count(l => l.Stato == "in scadenza")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Non saldate</div><div class="eb-stat-strip__val" style="color:var(--err)">@_licenze.Count(l => !l.Pagato)</div></div>
+        </div>
+
+        <div class="eb-filters">
+            <select class="eb-input" value="@_clienteF" @onchange="e => _clienteF = e.Value?.ToString() ?? string.Empty">
+                <option value="">— tutti i clienti —</option>
+                @foreach (var c in _clienti)
+                {
+                    <option value="@c.Id">@c.RagSoc</option>
+                }
+            </select>
+            <input class="eb-input" placeholder="cerca per ID/tipo/copertura…"
+                   value="@_q" @oninput="e => _q = e.Value?.ToString() ?? string.Empty" style="width:280px" />
+            @if (_selBulk.Count > 0)
+            {
+                <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--fg-3)">
+                    @_selBulk.Count selezionate
+                </span>
+                <Btn Kind="primary" OnClick="OpenBulkRinnovo">
+                    <IconContent><Icon Name="arrow" Size="12" /></IconContent>
+                    <ChildContent>Rinnova selezionate</ChildContent>
+                </Btn>
+                <Btn Kind="ghost" OnClick="@(() => _selBulk.Clear())"><ChildContent>Deseleziona</ChildContent></Btn>
+            }
+            else
+            {
+                <Btn Kind="ghost" OnClick="SelectAllVisible"><ChildContent>Seleziona tutte (visibili)</ChildContent></Btn>
+            }
+        </div>
+
+        <div class="eb-tbl-wrap">
+            <table class="eb-tbl">
+                <thead><tr>
+                    <th style="width:28px"></th>
+                    <th>ID</th><th>Cliente</th><th>Tipo</th><th>Copertura</th>
+                    <th>Impianti</th><th>Seats</th><th>Importo</th>
+                    <th>Scadenza</th><th>Stato</th><th>Pagato</th><th></th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var l in Filtered)
+                    {
+                        var cl = _clienti.FirstOrDefault(c => c.Id == l.ClienteId);
+                        var g = Now.GiorniAScadenza(l.DataScadenza);
+                        var lid = l.Id;
+                        var selected = _selBulk.Contains(lid);
+                        <tr>
+                            <td>
+                                <input type="checkbox" checked="@selected"
+                                       @onchange="e => ToggleBulk(lid, (bool)(e.Value ?? false))"
+                                       disabled="@(l.Stato == "ceduta")" />
+                            </td>
+                            <td><b class="eb-mono">@l.Id</b></td>
+                            <td>@cl?.RagSoc</td>
+                            <td><Pill>@l.Tipo</Pill></td>
+                            <td>@l.Copertura</td>
+                            <td><b>@l.Impianti.Length</b></td>
+                            <td>@l.Seats</td>
+                            <td class="eb-mono">€ @l.Prezzo.ToString("N0", _it)</td>
+                            <td>
+                                @l.DataScadenza.ToString("yyyy-MM-dd")
+                                <small style="@($"color:{(g < 60 ? "var(--err)" : g < 90 ? "var(--warn)" : "var(--fg-3)")};margin-left:4px")">
+                                    @(g < 0 ? $"({Math.Abs(g)}gg fa)" : $"+{g}gg")
+                                </small>
+                            </td>
+                            <td><Pill Kind="@(l.Stato == "attiva" ? "ok" : l.Stato == "in scadenza" ? "warn" : "err")">@l.Stato</Pill></td>
+                            <td><Pill Kind="@(l.Pagato ? "ok" : "err")">@(l.Pagato ? "✓" : "✕")</Pill></td>
+                            <td>
+                                <div style="display:flex;gap:6px">
+                                    <Btn Kind="ghost" OnClick="@(() => Edit(l))"><ChildContent>Modifica</ChildContent></Btn>
+                                    <Btn Kind="ghost" OnClick="@(() => AskRinnovo(l))"><ChildContent>Rinnova</ChildContent></Btn>
+                                    <Btn Kind="ghost" OnClick="@(() => AskDelete(l))"><ChildContent>Elimina</ChildContent></Btn>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@* Form create/edit *@
+<Overlay Open="_showForm" OnClose="Cancel" Size="lg"
+         Title="@(string.IsNullOrEmpty(_editing?.Id) ? "Nuova licenza" : $"Modifica licenza {_editing?.Id}")">
+    <ChildContent>
+        @if (_editing is not null)
+        {
+            <EditForm Model="_editing" OnValidSubmit="Save">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                    <Field Label="Cliente">
+                        <InputSelect @bind-Value="_editing.ClienteId" class="eb-input"
+                                     @bind-Value:after="OnClienteChanged">
+                            <option value="">— seleziona —</option>
+                            @foreach (var c in _clienti)
+                            {
+                                <option value="@c.Id">@c.RagSoc</option>
+                            }
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Tipo licenza">
+                        <InputSelect @bind-Value="_editing.Tipo" class="eb-input">
+                            <option>Site License</option>
+                            <option>Multi-Plant License</option>
+                            <option>Per-Plant License</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Copertura (descrizione)">
+                        <InputText @bind-Value="_editing.Copertura" class="eb-input" placeholder="Tutti gli impianti / Linea A + Linea B / …" />
+                    </Field>
+                    <Field Label="Stato">
+                        <InputSelect @bind-Value="_editing.Stato" class="eb-input">
+                            <option>attiva</option>
+                            <option>in scadenza</option>
+                            <option>scaduta</option>
+                            <option>sospesa</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Seats">
+                        <InputNumber @bind-Value="_editing.Seats" class="eb-input" />
+                    </Field>
+                    <Field Label="Importo (€)">
+                        <InputNumber @bind-Value="_editing.Prezzo" class="eb-input" />
+                    </Field>
+                    <Field Label="Data attivazione">
+                        <InputDate @bind-Value="_attivazione" class="eb-input" />
+                    </Field>
+                    <Field Label="Data scadenza">
+                        <InputDate @bind-Value="_scadenza" class="eb-input" />
+                    </Field>
+                    <Field Label="Pagato">
+                        <InputCheckbox @bind-Value="_editing.Pagato" />
+                    </Field>
+                    <Field Label="Moduli (separati da virgola)">
+                        <input class="eb-input" value="@_moduliCsv"
+                               @oninput="e => _moduliCsv = e.Value?.ToString() ?? string.Empty"
+                               placeholder="EBATCH Core, API v3, Backup Cloud" />
+                    </Field>
+                </div>
+
+                <div style="margin-top:16px">
+                    <div class="eb-field__lbl">Impianti coperti (@_selImpianti.Count selezionati)</div>
+                    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:240px;overflow:auto;border:1px solid var(--line);padding:10px;border-radius:var(--r-md);margin-top:6px">
+                        @if (_impClienteCorrente.Count == 0)
+                        {
+                            <div style="grid-column:span 2;color:var(--fg-3);font-size:11px">
+                                Seleziona prima un cliente.
+                            </div>
+                        }
+                        @foreach (var imp in _impClienteCorrente)
+                        {
+                            var iid = imp.Id;
+                            var on = _selImpianti.Contains(iid);
+                            <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer">
+                                <input type="checkbox" checked="@on"
+                                       @onchange="e => ToggleImp(iid, (bool)(e.Value ?? false))" />
+                                <b>@imp.Id</b> · @imp.Nome <small style="color:var(--fg-3)">(@imp.PlcTipo)</small>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="eb-field__err" style="margin-top:12px">@_error</div>
+                }
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="Cancel"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit">
+                        <IconContent><Icon Name="check" Size="12" /></IconContent>
+                        <ChildContent>Salva</ChildContent>
+                    </Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+@* Rinnovo *@
+<Overlay Open="_showRinnovo" OnClose="() => _showRinnovo = false" Size="sm" Title="Rinnova licenza">
+    <ChildContent>
+        @if (_toRinnovare is not null)
+        {
+            <p>Rinnovo licenza <b>@_toRinnovare.Id</b> (scadenza attuale @_toRinnovare.DataScadenza.ToString("yyyy-MM-dd")):</p>
+            <Field Label="Mesi di rinnovo">
+                <InputNumber @bind-Value="_mesiRinnovo" class="eb-input" />
+            </Field>
+            <p style="font-size:11px;color:var(--fg-3);margin-top:8px">
+                Nuova scadenza: <b>@_toRinnovare.DataScadenza.AddMonths(_mesiRinnovo).ToString("yyyy-MM-dd")</b>
+            </p>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                <Btn Kind="ghost" OnClick="() => _showRinnovo = false"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="ConfirmRinnovo">
+                    <IconContent><Icon Name="arrow" Size="12" /></IconContent>
+                    <ChildContent>Conferma rinnovo</ChildContent>
+                </Btn>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+@* Bulk rinnovo *@
+<Overlay Open="_showBulkRinnovo" OnClose="() => _showBulkRinnovo = false" Size="sm" Title="Rinnovo cumulativo">
+    <ChildContent>
+        <p>Rinnovo cumulativo di <b>@_selBulk.Count</b> licenze.</p>
+        <Field Label="Mesi di rinnovo">
+            <InputNumber @bind-Value="_mesiBulk" class="eb-input" />
+        </Field>
+        @if (_bulkResult is not null)
+        {
+            <div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:var(--r-md);font-size:12px">
+                <div>✅ Rinnovate: <b>@_bulkResult.Rinnovate</b></div>
+                <div>⏭️ Saltate (cedute): <b>@_bulkResult.Saltate</b></div>
+                <div>❓ Non trovate: <b>@_bulkResult.NonTrovate</b></div>
+            </div>
+        }
+        <p style="font-size:11px;color:var(--fg-3);margin-top:8px">
+            Le licenze in stato "ceduta" vengono saltate automaticamente.
+        </p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+            <Btn Kind="ghost" OnClick="() => _showBulkRinnovo = false"><ChildContent>Chiudi</ChildContent></Btn>
+            <Btn Kind="primary" OnClick="ConfirmBulkRinnovo">
+                <IconContent><Icon Name="arrow" Size="12" /></IconContent>
+                <ChildContent>Conferma rinnovo cumulativo</ChildContent>
+            </Btn>
+        </div>
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showDelete" OnClose="() => _showDelete = false" Size="sm" Title="Conferma eliminazione">
+    <ChildContent>
+        @if (_toDelete is not null)
+        {
+            <p>Eliminare la licenza <b>@_toDelete.Id</b> (@_toDelete.Tipo)?</p>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                <Btn Kind="ghost" OnClick="() => _showDelete = false"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="ConfirmDelete">
+                    <IconContent><Icon Name="x" Size="12" /></IconContent>
+                    <ChildContent>Elimina</ChildContent>
+                </Btn>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    private List<Licenza> _licenze = new();
+    private List<Cliente> _clienti = new();
+    private List<Impianto> _impianti = new();
+
+    private string _clienteF = "", _q = "";
+    private bool _showForm, _showDelete, _showRinnovo, _showBulkRinnovo;
+    private Licenza? _editing, _toDelete, _toRinnovare;
+    private DateTime _attivazione = DateTime.Today;
+    private DateTime _scadenza = DateTime.Today.AddYears(1);
+    private string _moduliCsv = "";
+    private HashSet<string> _selImpianti = new();
+    private HashSet<string> _selBulk = new();
+    private int _mesiRinnovo = 12;
+    private int _mesiBulk = 12;
+    private BulkRinnovoResult? _bulkResult;
+    private string? _error;
+    private static readonly System.Globalization.CultureInfo _it = new("it-IT");
+
+    private List<Impianto> _impClienteCorrente = new();
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        _licenze = await LicenzeSvc.AllAsync();
+        _clienti = await ClientiSvc.AllAsync();
+        _impianti = await ImpiantiSvc.AllAsync();
+    }
+
+    private IEnumerable<Licenza> Filtered =>
+        _licenze.Where(l =>
+            (string.IsNullOrEmpty(_clienteF) || l.ClienteId == _clienteF) &&
+            (string.IsNullOrEmpty(_q) ||
+                l.Id.Contains(_q, StringComparison.OrdinalIgnoreCase) ||
+                l.Tipo.Contains(_q, StringComparison.OrdinalIgnoreCase) ||
+                l.Copertura.Contains(_q, StringComparison.OrdinalIgnoreCase)));
+
+    private void NewLic()
+    {
+        _editing = new Licenza
+        {
+            Tipo = "Site License",
+            Stato = "attiva",
+            Pagato = true,
+            Seats = 5,
+            Prezzo = 5000,
+            DataAttivazione = DateOnly.FromDateTime(DateTime.Today),
+            DataScadenza = DateOnly.FromDateTime(DateTime.Today.AddYears(1)),
+        };
+        _attivazione = DateTime.Today;
+        _scadenza = DateTime.Today.AddYears(1);
+        _moduliCsv = "EBATCH Core, API v3";
+        _selImpianti = new();
+        _impClienteCorrente = new();
+        _error = null;
+        _showForm = true;
+    }
+
+    private void Edit(Licenza l)
+    {
+        _editing = new Licenza
+        {
+            Id = l.Id, ClienteId = l.ClienteId, Tipo = l.Tipo, Copertura = l.Copertura,
+            ImpiantiCsv = l.ImpiantiCsv, ModuliCsv = l.ModuliCsv,
+            Seats = l.Seats, Prezzo = l.Prezzo, Pagato = l.Pagato,
+            DataAttivazione = l.DataAttivazione, DataScadenza = l.DataScadenza,
+            Stato = l.Stato, Solleciti = l.Solleciti,
+        };
+        _attivazione = l.DataAttivazione.ToDateTime(TimeOnly.MinValue);
+        _scadenza = l.DataScadenza.ToDateTime(TimeOnly.MinValue);
+        _moduliCsv = string.Join(", ", l.Moduli);
+        _selImpianti = new(l.Impianti);
+        _impClienteCorrente = _impianti.Where(i => i.ClienteId == l.ClienteId).ToList();
+        _error = null;
+        _showForm = true;
+    }
+
+    private void OnClienteChanged()
+    {
+        _impClienteCorrente = _impianti.Where(i => i.ClienteId == _editing!.ClienteId).ToList();
+        _selImpianti = _selImpianti.Where(id => _impClienteCorrente.Any(i => i.Id == id)).ToHashSet();
+    }
+
+    private void ToggleImp(string id, bool on)
+    {
+        if (on) _selImpianti.Add(id); else _selImpianti.Remove(id);
+    }
+
+    private void Cancel() { _showForm = false; _editing = null; }
+
+    private async Task Save()
+    {
+        if (_editing is null) return;
+        if (string.IsNullOrEmpty(_editing.ClienteId)) { _error = "Seleziona un cliente"; return; }
+        if (_selImpianti.Count == 0) { _error = "Seleziona almeno un impianto"; return; }
+
+        _editing.DataAttivazione = DateOnly.FromDateTime(_attivazione);
+        _editing.DataScadenza = DateOnly.FromDateTime(_scadenza);
+        _editing.Impianti = _selImpianti.ToArray();
+        _editing.Moduli = _moduliCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        try
+        {
+            if (string.IsNullOrEmpty(_editing.Id)) await LicenzeSvc.CreateAsync(_editing);
+            else                                    await LicenzeSvc.UpdateAsync(_editing);
+            _showForm = false; _editing = null;
+            await Reload();
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private void AskDelete(Licenza l) { _toDelete = l; _showDelete = true; }
+
+    private async Task ConfirmDelete()
+    {
+        if (_toDelete is null) return;
+        await LicenzeSvc.DeleteAsync(_toDelete.Id);
+        _showDelete = false; _toDelete = null;
+        await Reload();
+    }
+
+    private void AskRinnovo(Licenza l)
+    {
+        _toRinnovare = l;
+        _mesiRinnovo = 12;
+        _showRinnovo = true;
+    }
+
+    private async Task ConfirmRinnovo()
+    {
+        if (_toRinnovare is null) return;
+        await LicenzeSvc.RinnovaAsync(_toRinnovare.Id, _mesiRinnovo);
+        _showRinnovo = false; _toRinnovare = null;
+        await Reload();
+    }
+
+    private void ToggleBulk(string id, bool on)
+    {
+        if (on) _selBulk.Add(id); else _selBulk.Remove(id);
+    }
+
+    private void SelectAllVisible()
+    {
+        foreach (var l in Filtered.Where(x => x.Stato != "ceduta"))
+            _selBulk.Add(l.Id);
+    }
+
+    private void OpenBulkRinnovo()
+    {
+        _mesiBulk = 12;
+        _bulkResult = null;
+        _showBulkRinnovo = true;
+    }
+
+    private async Task ConfirmBulkRinnovo()
+    {
+        if (_selBulk.Count == 0 || _mesiBulk <= 0) return;
+        _bulkResult = await LicenzeSvc.BulkRinnovaAsync(_selBulk.ToArray(), _mesiBulk);
+        _selBulk.Clear();
+        await Reload();
+    }
+}

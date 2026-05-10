@@ -1,0 +1,9 @@
+@* equivalente di <span class="eb-pill eb-pill--ok|warn|err|mute"> *@
+<span class="@CssClass">@ChildContent</span>
+
+@code {
+    [Parameter] public string Kind { get; set; } = "default";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    string CssClass => Kind == "default" ? "eb-pill" : $"eb-pill eb-pill--{Kind}";
+}

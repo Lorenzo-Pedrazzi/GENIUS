@@ -1,0 +1,432 @@
+﻿@page "/utenti"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Admin")]
+
+@inject IUtentiService UtentiSvc
+@inject IClientiService ClientiSvc
+@inject ILogService LogSvc
+
+<PageTitle>Utenti &amp; Permessi Â· EBATCH Console</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Utenti &amp; Permessi</h1>
+                <p>Gestione accessi alla console EBATCH e ai relativi permessi per area.</p>
+            </div>
+            <div class="eb-page__actions">
+                <Btn Kind="ghost" OnClick="() => _showPerm = true">
+                    <IconContent><Icon Name="lock" Size="12" /></IconContent>
+                    <ChildContent>Matrice permessi</ChildContent>
+                </Btn>
+                <Btn Kind="primary" OnClick="OpenInvite">
+                    <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                    <ChildContent>Invita utente</ChildContent>
+                </Btn>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(_flash))
+        {
+            <div class="@($"eb-pill eb-pill--{_flashKind}")"
+                 style="margin-bottom:16px;display:inline-block;padding:8px 14px">
+                @_flash
+            </div>
+        }
+
+        <div class="eb-stat-strip">
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Totale utenti</div><div class="eb-stat-strip__val">@_users.Count</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Attivi</div><div class="eb-stat-strip__val">@_users.Count(u => u.Stato == "attivo")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Sospesi</div><div class="eb-stat-strip__val">@_users.Count(u => u.Stato == "sospeso")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Inviti pendenti</div><div class="eb-stat-strip__val">@_users.Count(u => u.Stato == "invitato")</div></div>
+        </div>
+
+        <div class="eb-filters">
+            <div class="eb-filters__group">
+                @foreach (var f in _filters)
+                {
+                    var ff = f;
+                    <button class="@($"eb-filters__btn{(_filter == ff ? " is-active" : "")}")" @onclick="@(() => _filter = ff)">@ff</button>
+                }
+            </div>
+            <input class="eb-input" placeholder="cerca per nome o emailâ€¦"
+                   value="@_q" @oninput="e => _q = e.Value?.ToString() ?? string.Empty"
+                   style="width: 260px" />
+        </div>
+
+        <div class="eb-tbl-wrap">
+            <table class="eb-tbl">
+                <thead><tr><th>Utente</th><th>Email</th><th>Ruolo</th><th>Stato</th><th>Ultimo accesso</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var u in Filtered)
+                    {
+                        var uu = u;
+                        <tr>
+                            <td>
+                                <div style="display:flex;align-items:center;gap:10px">
+                                    <span style="@($"width:26px;height:26px;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;font-weight:700;background:{(u.Ruolo == "Cliente" ? "var(--primary-soft)" : "transparent")};color:{(u.Ruolo == "Cliente" ? "var(--primary)" : "inherit")}")">
+                                        @Iniz(u.Nome)
+                                    </span>
+                                    <div>
+                                        <b>@u.Nome</b>
+                                        @if (!string.IsNullOrEmpty(u.ClienteId))
+                                        {
+                                            <div style="font-size:10px;color:var(--fg-3);font-family:var(--mono)">cliente @u.ClienteId</div>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td>@u.Email</td>
+                            <td><Pill Kind="@(u.Ruolo == "Cliente" ? "ok" : "default")">@u.Ruolo</Pill></td>
+                            <td><Pill Kind="@(u.Stato == "attivo" ? "ok" : u.Stato == "sospeso" ? "warn" : "mute")">@u.Stato</Pill></td>
+                            <td>@(u.UltimoAccesso?.ToString("yyyy-MM-dd HH:mm") ?? "â€”")</td>
+                            <td>
+                                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                                    <Btn Kind="ghost" OnClick="@(() => OpenEdit(uu))"><ChildContent>Modifica</ChildContent></Btn>
+                                    <Btn Kind="ghost" OnClick="@(() => Toggle(uu.Id))">
+                                        <ChildContent>@(u.Stato == "sospeso" ? "Riattiva" : "Sospendi")</ChildContent>
+                                    </Btn>
+                                    <Btn Kind="ghost" OnClick="@(() => ResetPwd(uu))"><ChildContent>Reset pwd</ChildContent></Btn>
+                                    <Btn Kind="ghost" OnClick="@(() => AskDelete(uu))"><ChildContent>Elimina</ChildContent></Btn>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @* INVITA *@
+    <Overlay Open="_showInv" OnClose="() => _showInv = false" Size="sm" Title="Invita nuovo utente">
+        <ChildContent>
+            <EditForm Model="_invite" OnValidSubmit="DoInvite">
+                <div style="display:flex;flex-direction:column;gap:14px">
+                    <Field Label="Nome completo">
+                        <InputText @bind-Value="_invite.Nome" class="eb-input" placeholder="Mario Rossi" />
+                    </Field>
+                    <Field Label="Email aziendale">
+                        <InputText @bind-Value="_invite.Email" class="eb-input" placeholder="@("nome.cognome@elettrondata.it")" />
+                    </Field>
+                    <Field Label="Ruolo">
+                        <InputSelect @bind-Value="_invite.Ruolo" class="eb-input">
+                            @foreach (var r in Ruoli.All)
+                            {
+                                <option>@r</option>
+                            }
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Cliente associato (solo per ruolo Cliente)"
+                           Hint="Se ruolo = Cliente, l'utente vedrÃ  solo gli impianti di questa azienda">
+                        <InputSelect @bind-Value="_invite.ClienteId" class="eb-input">
+                            <option value="">â€” nessuno â€”</option>
+                            @foreach (var c in _clienti)
+                            {
+                                <option value="@c.Id">@c.RagSoc</option>
+                            }
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Messaggio (opzionale)">
+                        <InputText @bind-Value="_invite.Messaggio" class="eb-input" placeholder="Benvenuto in EBATCH Consoleâ€¦" />
+                    </Field>
+                    @if (!string.IsNullOrEmpty(_inviteError))
+                    {
+                        <div class="eb-field__err">@_inviteError</div>
+                    }
+                    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+                        <Btn Kind="ghost" OnClick="() => _showInv = false"><ChildContent>Annulla</ChildContent></Btn>
+                        <Btn Kind="primary" Type="submit">
+                            <IconContent><Icon Name="send" Size="12" /></IconContent>
+                            <ChildContent>Invia invito</ChildContent>
+                        </Btn>
+                    </div>
+                </div>
+            </EditForm>
+        </ChildContent>
+    </Overlay>
+
+    @* EDIT *@
+    <Overlay Open="_showEdit" OnClose="() => _showEdit = false" Size="sm" Title="@($"Modifica utente {_edit?.Email}")">
+        <ChildContent>
+            @if (_edit is not null)
+            {
+                <EditForm Model="_edit" OnValidSubmit="DoEdit">
+                    <div style="display:flex;flex-direction:column;gap:14px">
+                        <Field Label="Nome completo">
+                            <InputText @bind-Value="_edit.Nome" class="eb-input" />
+                        </Field>
+                        <Field Label="Ruolo">
+                            <InputSelect @bind-Value="_edit.Ruolo" class="eb-input">
+                                @foreach (var r in Ruoli.All)
+                                {
+                                    <option>@r</option>
+                                }
+                            </InputSelect>
+                        </Field>
+                        <Field Label="Cliente associato">
+                            <InputSelect @bind-Value="_edit.ClienteId" class="eb-input">
+                                <option value="">â€” nessuno â€”</option>
+                                @foreach (var c in _clienti)
+                                {
+                                    <option value="@c.Id">@c.RagSoc</option>
+                                }
+                            </InputSelect>
+                        </Field>
+                        <Field Label="Stato">
+                            <InputSelect @bind-Value="_edit.Stato" class="eb-input">
+                                <option>attivo</option>
+                                <option>sospeso</option>
+                                <option>invitato</option>
+                            </InputSelect>
+                        </Field>
+                        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+                            <Btn Kind="ghost" OnClick="() => _showEdit = false"><ChildContent>Annulla</ChildContent></Btn>
+                            <Btn Kind="primary" Type="submit">
+                                <IconContent><Icon Name="check" Size="12" /></IconContent>
+                                <ChildContent>Salva</ChildContent>
+                            </Btn>
+                        </div>
+                    </div>
+                </EditForm>
+            }
+        </ChildContent>
+    </Overlay>
+
+    @* DELETE *@
+    <Overlay Open="_showDelete" OnClose="() => _showDelete = false" Size="sm" Title="Elimina utente">
+        <ChildContent>
+            @if (_toDelete is not null)
+            {
+                <p>Eliminare <b>@_toDelete.Email</b>?</p>
+                <p style="color:var(--err);font-size:11.5px">L'azione Ã¨ irreversibile.</p>
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="() => _showDelete = false"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" OnClick="ConfirmDelete">
+                        <IconContent><Icon Name="x" Size="12" /></IconContent>
+                        <ChildContent>Elimina</ChildContent>
+                    </Btn>
+                </div>
+            }
+        </ChildContent>
+    </Overlay>
+
+    @* MATRICE PERMESSI *@
+    <Overlay Open="_showPerm" OnClose="ClosePerm" Size="lg"
+             Title="Matrice permessi Â· per ruolo"
+             Subtitle="RW = lettura/scrittura Â· R = sola lettura Â· â€” = nessun accesso">
+        <ChildContent>
+            <table class="eb-tbl">
+                <thead>
+                    <tr>
+                        <th>Area</th><th>Admin</th><th>Tecnico</th><th>Amministrazione</th>
+                        <th>Commerciale</th><th>Viewer</th>
+                        <th style="background:var(--primary-soft);color:var(--primary)">Cliente</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in _permessi)
+                    {
+                        var rr = r;
+                        <tr>
+                            <td><b>@r.Area</b></td>
+                            <td>@PermSelect(rr, "admin")</td>
+                            <td>@PermSelect(rr, "tecnico")</td>
+                            <td>@PermSelect(rr, "amministrazione")</td>
+                            <td>@PermSelect(rr, "commerciale")</td>
+                            <td>@PermSelect(rr, "viewer")</td>
+                            <td>@PermSelect(rr, "cliente")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                <Btn Kind="ghost" OnClick="ClosePerm"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="SavePermessi">
+                    <IconContent><Icon Name="check" Size="12" /></IconContent>
+                    <ChildContent>Salva tutto</ChildContent>
+                </Btn>
+            </div>
+        </ChildContent>
+    </Overlay>
+</div>
+
+@code {
+    private List<UtenteRow> _users = new();
+    private List<Cliente> _clienti = new();
+    private List<PermessoArea> _permessi = new();
+
+    private string _filter = "tutti";
+    private string _q = "";
+    private string? _flash;
+    private string _flashKind = "ok";
+
+    private bool _showInv, _showEdit, _showPerm, _showDelete;
+    private string? _inviteError;
+    private InviteModel _invite = new();
+    private EditModel? _edit;
+    private UtenteRow? _toDelete;
+
+    private static readonly string[] _filters = { "tutti", "attivo", "sospeso", "invitato" };
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        _users = await UtentiSvc.ListAsync();
+        _clienti = await ClientiSvc.AllAsync();
+        _permessi = await LogSvc.PermessiAsync();
+    }
+
+    private IEnumerable<UtenteRow> Filtered =>
+        _users.Where(u =>
+            (_filter == "tutti" || u.Stato == _filter) &&
+            (string.IsNullOrEmpty(_q)
+                || u.Nome.Contains(_q, StringComparison.OrdinalIgnoreCase)
+                || u.Email.Contains(_q, StringComparison.OrdinalIgnoreCase)));
+
+    private static string Iniz(string nome)
+        => string.Concat(nome.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2).Select(p => char.ToUpperInvariant(p[0])));
+
+    private void OpenInvite()
+    {
+        _invite = new InviteModel { Ruolo = Ruoli.Tecnico };
+        _inviteError = null;
+        _showInv = true;
+    }
+
+    private async Task DoInvite()
+    {
+        var (ok, err, tempPwd) = await UtentiSvc.InvitaAsync(
+            _invite.Email, _invite.Nome, _invite.Ruolo,
+            string.IsNullOrEmpty(_invite.ClienteId) ? null : _invite.ClienteId,
+            _invite.Messaggio);
+        if (!ok)
+        {
+            _inviteError = err;
+            return;
+        }
+        _showInv = false;
+        Flash($"Invito inviato a {_invite.Email} (password temp: {tempPwd}).", "ok");
+        await Reload();
+    }
+
+    private void OpenEdit(UtenteRow u)
+    {
+        _edit = new EditModel
+        {
+            Id = u.Id, Email = u.Email, Nome = u.Nome,
+            Ruolo = u.Ruolo, ClienteId = u.ClienteId, Stato = u.Stato,
+        };
+        _showEdit = true;
+    }
+
+    private async Task DoEdit()
+    {
+        if (_edit is null) return;
+        await UtentiSvc.UpdateAsync(_edit.Id, _edit.Nome, _edit.Ruolo, _edit.ClienteId, _edit.Stato);
+        _showEdit = false;
+        Flash($"Utente {_edit.Email} aggiornato.", "ok");
+        await Reload();
+    }
+
+    private async Task Toggle(string id)
+    {
+        await UtentiSvc.ToggleStatoAsync(id);
+        await Reload();
+    }
+
+    private async Task ResetPwd(UtenteRow u)
+    {
+        var pwd = await UtentiSvc.ResetPasswordAsync(u.Id);
+        Flash(pwd is null ? "Reset password fallito" : $"Password resettata per {u.Email}: {pwd}", pwd is null ? "err" : "ok");
+    }
+
+    private void AskDelete(UtenteRow u) { _toDelete = u; _showDelete = true; }
+
+    private async Task ConfirmDelete()
+    {
+        if (_toDelete is null) return;
+        await UtentiSvc.DeleteAsync(_toDelete.Id);
+        Flash($"Utente {_toDelete.Email} eliminato.", "warn");
+        _showDelete = false; _toDelete = null;
+        await Reload();
+    }
+
+    // â”€â”€ Matrice permessi â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    private RenderFragment PermSelect(PermessoArea row, string col) => __builder =>
+    {
+        var cur = col switch
+        {
+            "admin" => row.Admin, "tecnico" => row.Tecnico,
+            "amministrazione" => row.Amministrazione, "commerciale" => row.Commerciale,
+            "viewer" => row.Viewer, "cliente" => row.Cliente, _ => "â€”",
+        };
+        __builder.OpenElement(0, "select");
+        __builder.AddAttribute(1, "class", "eb-input");
+        __builder.AddAttribute(2, "style", "padding:4px 8px;font-family:var(--mono);font-size:11px");
+        __builder.AddAttribute(3, "value", cur);
+        __builder.AddAttribute(4, "onchange",
+            EventCallback.Factory.Create<ChangeEventArgs>(this, e => SetPerm(row, col, e.Value?.ToString() ?? "â€”")));
+        foreach (var v in new[] { "RW", "R", "â€”" })
+        {
+            __builder.OpenElement(5, "option");
+            __builder.AddAttribute(6, "value", v);
+            if (v == cur) __builder.AddAttribute(7, "selected", "selected");
+            __builder.AddContent(8, v);
+            __builder.CloseElement();
+        }
+        __builder.CloseElement();
+    };
+
+    private void SetPerm(PermessoArea row, string col, string val)
+    {
+        switch (col)
+        {
+            case "admin": row.Admin = val; break;
+            case "tecnico": row.Tecnico = val; break;
+            case "amministrazione": row.Amministrazione = val; break;
+            case "commerciale": row.Commerciale = val; break;
+            case "viewer": row.Viewer = val; break;
+            case "cliente": row.Cliente = val; break;
+        }
+    }
+
+    private async Task SavePermessi()
+    {
+        foreach (var p in _permessi) await LogSvc.UpdatePermessoAsync(p);
+        _showPerm = false;
+        Flash("Matrice permessi aggiornata.", "ok");
+    }
+
+    private async Task ClosePerm()
+    {
+        _showPerm = false;
+        _permessi = await LogSvc.PermessiAsync();
+    }
+
+    private void Flash(string msg, string kind)
+    {
+        _flash = msg; _flashKind = kind;
+    }
+
+    private class InviteModel
+    {
+        public string Nome { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Ruolo { get; set; } = Ruoli.Tecnico;
+        public string ClienteId { get; set; } = "";
+        public string Messaggio { get; set; } = "";
+    }
+
+    private class EditModel
+    {
+        public string Id { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Nome { get; set; } = "";
+        public string Ruolo { get; set; } = Ruoli.Tecnico;
+        public string? ClienteId { get; set; }
+        public string Stato { get; set; } = "attivo";
+    }
+}

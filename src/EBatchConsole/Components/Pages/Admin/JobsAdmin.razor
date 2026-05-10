@@ -1,0 +1,178 @@
+﻿@page "/admin/jobs"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Admin")]
+@implements IDisposable
+@using Microsoft.EntityFrameworkCore
+
+@inject ApplicationDbContext Db
+@inject SchedulerHostedService Scheduler
+@inject IVariabiliSistemaService VarSvc
+@inject IUiNotifier UiNotifier
+
+<PageTitle>Job schedulati Â· EBATCH Console</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Job schedulati</h1>
+                <p>Stato dei worker batch e storico delle esecuzioni. Live Â· si aggiorna in automatico.</p>
+            </div>
+        </div>
+
+        @if (_v is not null)
+        {
+            <div class="eb-stat-strip">
+                <div class="eb-stat-strip__cell">
+                    <div class="eb-stat-strip__lbl">Scheduler</div>
+                    <div class="eb-stat-strip__val" style="@($"color:{(_v.SchedulerAbilitato ? "var(--ok)" : "var(--err)")}")">
+                        @(_v.SchedulerAbilitato ? "ATTIVO" : "DISATTIVATO")
+                    </div>
+                </div>
+                <div class="eb-stat-strip__cell">
+                    <div class="eb-stat-strip__lbl">Intervallo</div>
+                    <div class="eb-stat-strip__val">@_v.SchedulerIntervalloMinuti<small>min</small></div>
+                </div>
+                <div class="eb-stat-strip__cell">
+                    <div class="eb-stat-strip__lbl">Job registrati</div>
+                    <div class="eb-stat-strip__val">@SchedulerHostedService.JobNames.Length</div>
+                </div>
+                <div class="eb-stat-strip__cell">
+                    <div class="eb-stat-strip__lbl">Ultime 24h: errori</div>
+                    <div class="eb-stat-strip__val" style="@($"color:{(_errori24h > 0 ? "var(--err)" : "var(--ok)")}")">@_errori24h</div>
+                </div>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(_flash))
+        {
+            <div class="@($"eb-pill eb-pill--{_flashKind}")" style="margin-bottom:16px;display:inline-block;padding:8px 14px">@_flash</div>
+        }
+
+        <h3>Job registrati</h3>
+        <div class="eb-tbl-wrap">
+            <table class="eb-tbl">
+                <thead><tr>
+                    <th>Job</th><th>Ultimo run</th><th>Esito</th><th class="eb-tbl__num">Durata</th>
+                    <th class="eb-tbl__num">Modifiche</th><th>Riepilogo</th><th></th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var nome in SchedulerHostedService.JobNames)
+                    {
+                        var ultimo = _ultimoPerJob.GetValueOrDefault(nome);
+                        var nn = nome;
+                        <tr>
+                            <td><b>@nome</b></td>
+                            <td>@(ultimo?.InizioUtc.ToString("yyyy-MM-dd HH:mm:ss") ?? "â€”")</td>
+                            <td>
+                                @if (ultimo is null)
+                                {
+                                    <Pill Kind="mute">mai eseguito</Pill>
+                                }
+                                else
+                                {
+                                    <Pill Kind="@(ultimo.Esito switch { "ok" => "ok", "errore" => "err", _ => "mute" })">
+                                        @ultimo.Esito
+                                    </Pill>
+                                }
+                            </td>
+                            <td class="eb-tbl__num">@(ultimo is null ? "â€”" : $"{ultimo.DurataMs} ms")</td>
+                            <td class="eb-tbl__num">@(ultimo?.Modifiche.ToString() ?? "â€”")</td>
+                            <td style="font-size:11px;color:var(--fg-3)">@(ultimo?.Riepilogo ?? "")</td>
+                            <td>
+                                <Btn Kind="ghost" OnClick="@(() => EseguiOra(nn))" Disabled="_running">
+                                    <ChildContent>Esegui ora</ChildContent>
+                                </Btn>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h3 style="margin-top:24px">Ultime esecuzioni (50)</h3>
+        <div class="eb-tbl-wrap" style="max-height:60vh">
+            <table class="eb-tbl">
+                <thead><tr>
+                    <th>Inizio</th><th>Job</th><th>Esito</th>
+                    <th class="eb-tbl__num">Durata</th><th class="eb-tbl__num">Modif.</th>
+                    <th>Riepilogo</th><th>Errore</th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var r in _runs)
+                    {
+                        <tr>
+                            <td class="eb-mono">@r.InizioUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td><b>@r.JobNome</b></td>
+                            <td><Pill Kind="@(r.Esito switch { "ok" => "ok", "errore" => "err", _ => "mute" })">@r.Esito</Pill></td>
+                            <td class="eb-tbl__num">@r.DurataMs ms</td>
+                            <td class="eb-tbl__num">@r.Modifiche</td>
+                            <td style="font-size:11px">@r.Riepilogo</td>
+                            <td style="font-size:11px;color:var(--err)">@r.Errore</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    private VariabiliSistema? _v;
+    private List<JobRun> _runs = new();
+    private Dictionary<string, JobRun?> _ultimoPerJob = new();
+    private int _errori24h;
+    private bool _running;
+    private string? _flash;
+    private string _flashKind = "ok";
+
+    protected override async Task OnInitializedAsync()
+    {
+        UiNotifier.OnEntityChanged += OnNotify;
+        await Reload();
+    }
+
+    private void OnNotify(string topic)
+    {
+        if (topic == UiTopics.Jobs) InvokeAsync(Reload);
+    }
+
+    private async Task Reload()
+    {
+        _v = await VarSvc.GetAsync();
+        _runs = await Db.JobRuns.AsNoTracking()
+            .OrderByDescending(r => r.InizioUtc)
+            .Take(50)
+            .ToListAsync();
+        _ultimoPerJob = SchedulerHostedService.JobNames.ToDictionary(n => n, n => (JobRun?)null);
+        foreach (var r in _runs)
+        {
+            if (_ultimoPerJob.TryGetValue(r.JobNome, out var prev) && prev is null)
+                _ultimoPerJob[r.JobNome] = r;
+        }
+        var ieri = DateTime.UtcNow.AddDays(-1);
+        _errori24h = await Db.JobRuns.CountAsync(r => r.InizioUtc >= ieri && r.Esito == "errore");
+        StateHasChanged();
+    }
+
+    private async Task EseguiOra(string nome)
+    {
+        _running = true;
+        StateHasChanged();
+        try
+        {
+            var r = await Scheduler.ExecuteOnceAsync(nome);
+            _flash = $"{nome}: {r.Esito} â€” {r.Riepilogo ?? r.Errore ?? ""}";
+            _flashKind = r.Esito == "ok" ? "ok" : "err";
+        }
+        catch (Exception ex)
+        {
+            _flash = $"Errore: {ex.Message}";
+            _flashKind = "err";
+        }
+        finally { _running = false; }
+        await Reload();
+    }
+
+    public void Dispose() => UiNotifier.OnEntityChanged -= OnNotify;
+}

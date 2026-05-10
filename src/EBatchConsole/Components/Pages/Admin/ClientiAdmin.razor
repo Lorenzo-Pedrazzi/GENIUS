@@ -1,0 +1,326 @@
+@page "/admin/clienti"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Admin")]
+
+@inject IClientiService ClientiSvc
+@inject IImpiantiService ImpiantiSvc
+
+<PageTitle>Anagrafiche · Clienti</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Anagrafiche · Clienti</h1>
+                <p>Gestione completa anagrafica cliente — crea, modifica, elimina.</p>
+            </div>
+            <div class="eb-page__actions">
+                <a href="/admin/impianti" class="eb-filters__btn">Impianti</a>
+                <a href="/admin/licenze" class="eb-filters__btn">Licenze</a>
+                <Btn Kind="primary" OnClick="NewCliente">
+                    <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                    <ChildContent>Nuovo cliente</ChildContent>
+                </Btn>
+            </div>
+        </div>
+
+        <div class="eb-stat-strip">
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Totale clienti</div><div class="eb-stat-strip__val">@_clienti.Count</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Impianti totali</div><div class="eb-stat-strip__val">@_impCount</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Settori</div><div class="eb-stat-strip__val">@_clienti.Select(c => c.Settore).Distinct().Count()</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Città</div><div class="eb-stat-strip__val">@_clienti.Select(c => c.Citta).Distinct().Count()</div></div>
+        </div>
+
+        <div class="eb-filters">
+            <input class="eb-input" placeholder="cerca per ragione sociale, città, settore…"
+                   value="@_q" @oninput="e => _q = e.Value?.ToString() ?? string.Empty" style="width:340px" />
+            <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--fg-3)">
+                @Filtered.Count() / @_clienti.Count clienti
+            </span>
+        </div>
+
+        <div class="eb-tbl-wrap">
+            <table class="eb-tbl">
+                <thead><tr>
+                    <th>Codice</th><th>Ragione sociale</th><th>Area</th><th>Sede / Prov.</th><th>Settore</th>
+                    <th>Referente</th><th>P. IVA</th><th>Cliente dal</th><th>Impianti</th><th>Stato</th><th></th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var c in Filtered)
+                    {
+                        var nImp = _impPerCliente.GetValueOrDefault(c.Id, 0);
+                        var cc = c;
+                        <tr>
+                            <td><b class="eb-mono">@(string.IsNullOrEmpty(c.Codice) ? c.Id : c.Codice)</b></td>
+                            <td><b>@c.RagSoc</b></td>
+                            <td><Pill Kind="@(c.AreaGeografica == "Italiana" ? "ok" : c.AreaGeografica == "Europea" ? "default" : "warn")">@c.AreaGeografica</Pill></td>
+                            <td>@c.Citta @(string.IsNullOrEmpty(c.Provincia) ? "" : $"({c.Provincia})")</td>
+                            <td><Pill>@c.Settore</Pill></td>
+                            <td>@c.Referente</td>
+                            <td class="eb-mono">@c.Piva</td>
+                            <td>@c.ClienteDal.ToString("yyyy-MM-dd")</td>
+                            <td><b>@nImp</b></td>
+                            <td>
+                                @if (c.Bloccato)
+                                {
+                                    <Pill Kind="err" title="@c.MotivoBlocco">bloccato</Pill>
+                                }
+                                else
+                                {
+                                    <Pill Kind="ok">attivo</Pill>
+                                }
+                            </td>
+                            <td>
+                                <div style="display:flex;gap:6px">
+                                    <Btn Kind="ghost" OnClick="@(() => Edit(cc))"><ChildContent>Modifica</ChildContent></Btn>
+                                    @if (c.Bloccato)
+                                    {
+                                        <Btn Kind="ghost" OnClick="@(() => Sblocca(cc))"><ChildContent>Sblocca</ChildContent></Btn>
+                                    }
+                                    else
+                                    {
+                                        <Btn Kind="ghost" OnClick="@(() => AskBlocca(cc))"><ChildContent>Blocca</ChildContent></Btn>
+                                    }
+                                    <Btn Kind="ghost" OnClick="@(() => AskDelete(cc))"><ChildContent>Elimina</ChildContent></Btn>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@* Dialog create/edit *@
+<Overlay Open="_showForm" OnClose="Cancel" Size="md"
+         Title="@(_editing?.Id is null or "" ? "Nuovo cliente" : $"Modifica cliente {_editing?.Id}")">
+    <ChildContent>
+        @if (_editing is not null)
+        {
+            <EditForm Model="_editing" OnValidSubmit="Save">
+                <DataAnnotationsValidator />
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                    <Field Label="Ragione sociale">
+                        <InputText @bind-Value="_editing.RagSoc" class="eb-input" />
+                    </Field>
+                    <Field Label="Sede">
+                        <InputText @bind-Value="_editing.Citta" class="eb-input" />
+                    </Field>
+                    <Field Label="Codice cliente">
+                        <InputText @bind-Value="_editing.Codice" class="eb-input" placeholder="C-2026-001" />
+                    </Field>
+                    <Field Label="Area geografica">
+                        <InputSelect @bind-Value="_editing.AreaGeografica" class="eb-input">
+                            <option>Italiana</option>
+                            <option>Europea</option>
+                            <option>ExtraEuropea</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Provincia (sigla)">
+                        <InputText @bind-Value="_editing.Provincia" class="eb-input" placeholder="MO" />
+                    </Field>
+                    <Field Label="P. IVA">
+                        <InputText @bind-Value="_editing.Piva" class="eb-input" />
+                    </Field>
+                    <Field Label="Codice fiscale">
+                        <InputText @bind-Value="_editing.CodiceFiscale" class="eb-input" />
+                    </Field>
+                    <Field Label="Settore">
+                        <InputText @bind-Value="_editing.Settore" class="eb-input" />
+                    </Field>
+                    <Field Label="Referente">
+                        <InputText @bind-Value="_editing.Referente" class="eb-input" />
+                    </Field>
+                    <Field Label="Email">
+                        <InputText @bind-Value="_editing.Email" class="eb-input" />
+                    </Field>
+                    <Field Label="Telefono">
+                        <InputText @bind-Value="_editing.Tel" class="eb-input" />
+                    </Field>
+                    <Field Label="Cliente dal">
+                        <InputDate @bind-Value="_editingClienteDal" class="eb-input" />
+                    </Field>
+                </div>
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="eb-field__err" style="margin-top:12px">@_error</div>
+                }
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="Cancel"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit">
+                        <IconContent><Icon Name="check" Size="12" /></IconContent>
+                        <ChildContent>Salva</ChildContent>
+                    </Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+@* Blocco *@
+<Overlay Open="_showBlocca" OnClose="() => _showBlocca = false" Size="sm" Title="Blocca cliente">
+    <ChildContent>
+        @if (_toBlocca is not null)
+        {
+            <p>Bloccare il cliente <b>@_toBlocca.RagSoc</b>?</p>
+            <p style="font-size:11.5px;color:var(--fg-3)">
+                Il login API degli impianti del cliente verrà rifiutato (403). Le ricerche e le viste rimangono visibili.
+            </p>
+            <Field Label="Motivo del blocco">
+                <InputText @bind-Value="_motivoBlocco" class="eb-input" placeholder="es. morosità grave / contenzioso" />
+            </Field>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                <Btn Kind="ghost" OnClick="() => _showBlocca = false"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="ConfirmBlocca">
+                    <IconContent><Icon Name="x" Size="12" /></IconContent>
+                    <ChildContent>Conferma blocco</ChildContent>
+                </Btn>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+@* Conferma eliminazione *@
+<Overlay Open="_showDelete" OnClose="() => _showDelete = false" Size="sm" Title="Conferma eliminazione">
+    <ChildContent>
+        @if (_toDelete is not null)
+        {
+            <p>Eliminare il cliente <b>@_toDelete.RagSoc</b>?</p>
+            <p style="color:var(--err);font-size:11.5px">
+                Verranno eliminati anche tutti gli impianti, licenze, contratti e file associati.
+            </p>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                <Btn Kind="ghost" OnClick="() => _showDelete = false"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="ConfirmDelete">
+                    <IconContent><Icon Name="x" Size="12" /></IconContent>
+                    <ChildContent>Elimina definitivamente</ChildContent>
+                </Btn>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    private List<Cliente> _clienti = new();
+    private Dictionary<string, int> _impPerCliente = new();
+    private int _impCount;
+    private string _q = "";
+
+    private bool _showForm;
+    private Cliente? _editing;
+    private DateTime _editingClienteDal = DateTime.Today;
+    private string? _error;
+
+    private bool _showDelete;
+    private Cliente? _toDelete;
+
+    private bool _showBlocca;
+    private Cliente? _toBlocca;
+    private string _motivoBlocco = "";
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        _clienti = await ClientiSvc.AllAsync();
+        var imps = await ImpiantiSvc.AllAsync();
+        _impPerCliente = imps.GroupBy(i => i.ClienteId).ToDictionary(g => g.Key, g => g.Count());
+        _impCount = imps.Count;
+    }
+
+    private IEnumerable<Cliente> Filtered =>
+        string.IsNullOrEmpty(_q) ? _clienti :
+        _clienti.Where(c =>
+            c.RagSoc.Contains(_q, StringComparison.OrdinalIgnoreCase) ||
+            c.Citta.Contains(_q, StringComparison.OrdinalIgnoreCase) ||
+            c.Settore.Contains(_q, StringComparison.OrdinalIgnoreCase) ||
+            c.Referente.Contains(_q, StringComparison.OrdinalIgnoreCase));
+
+    private void NewCliente()
+    {
+        _editing = new Cliente { ClienteDal = DateOnly.FromDateTime(DateTime.Today) };
+        _editingClienteDal = DateTime.Today;
+        _error = null;
+        _showForm = true;
+    }
+
+    private void Edit(Cliente c)
+    {
+        _editing = new Cliente
+        {
+            Id = c.Id, Codice = c.Codice, RagSoc = c.RagSoc, Citta = c.Citta,
+            AreaGeografica = c.AreaGeografica, Provincia = c.Provincia,
+            Piva = c.Piva, CodiceFiscale = c.CodiceFiscale,
+            Referente = c.Referente, Email = c.Email, Tel = c.Tel,
+            Settore = c.Settore, ClienteDal = c.ClienteDal,
+            Bloccato = c.Bloccato, MotivoBlocco = c.MotivoBlocco,
+        };
+        _editingClienteDal = c.ClienteDal.ToDateTime(TimeOnly.MinValue);
+        _error = null;
+        _showForm = true;
+    }
+
+    private void Cancel() { _showForm = false; _editing = null; }
+
+    private async Task Save()
+    {
+        if (_editing is null) return;
+        _editing.ClienteDal = DateOnly.FromDateTime(_editingClienteDal);
+        try
+        {
+            if (string.IsNullOrEmpty(_editing.Id))
+                await ClientiSvc.CreateAsync(_editing);
+            else
+                await ClientiSvc.UpdateAsync(_editing);
+            _showForm = false;
+            _editing = null;
+            await Reload();
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private void AskDelete(Cliente c)
+    {
+        _toDelete = c;
+        _showDelete = true;
+    }
+
+    private async Task ConfirmDelete()
+    {
+        if (_toDelete is null) return;
+        try
+        {
+            await ClientiSvc.DeleteAsync(_toDelete.Id);
+            _showDelete = false;
+            _toDelete = null;
+            await Reload();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+            _showDelete = false;
+        }
+    }
+
+    private void AskBlocca(Cliente c)
+    {
+        _toBlocca = c;
+        _motivoBlocco = "";
+        _showBlocca = true;
+    }
+
+    private async Task ConfirmBlocca()
+    {
+        if (_toBlocca is null) return;
+        await ClientiSvc.BloccaAsync(_toBlocca.Id, _motivoBlocco);
+        _showBlocca = false; _toBlocca = null;
+        await Reload();
+    }
+
+    private async Task Sblocca(Cliente c)
+    {
+        await ClientiSvc.SbloccaAsync(c.Id);
+        await Reload();
+    }
+}

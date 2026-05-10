@@ -1,0 +1,189 @@
+@*
+  RightColumn — replica dashboard.jsx::RightColumn (Backup, Files, API, Allarmi, Uptime).
+  Aggiunta card "Richieste impianto" per i bottoni one-shot da spec PDF Api/Viste:
+    - Richiesta backup locale (consumata al prossimo heartbeat)
+    - Richiesta backup speciale (per training IA, fase 4 — PDF Api)
+    - Richiesta disco di servizio
+    - Richiesta log cliente / anomalie
+*@
+@inject IFilesService FilesSvc
+@inject IImpiantiService ImpiantiSvc
+
+<div class="eb-db-col">
+    @* RICHIESTE ONE-SHOT (PDF "Api" §Heartbeat) *@
+    <div class="eb-card">
+        <div class="eb-card__hd">
+            <span>Richieste all'impianto</span>
+            <span class="eb-mono">one-shot</span>
+        </div>
+        <div style="font-size:11px;color:var(--fg-3);margin-bottom:8px">
+            Le richieste vengono inviate al prossimo heartbeat e consumate dopo l'esecuzione.
+        </div>
+        @{
+            var rows = new (string id, string lbl, bool active, string nota)[]
+            {
+                ("backup_locale",   "Backup locale",     Impianto.ReqBackupLocale,   "scarica un backup completo"),
+                ("backup_speciale", "Backup speciale",   Impianto.ReqBackupSpeciale, "dataset ridotto per training IA"),
+                ("disco_servizio",  "Disco di servizio", Impianto.ReqDiscoServizio,  "snapshot diagnostico"),
+                ("log",             "Log cliente",       Impianto.ReqLogCliente,     "ultimi 90gg di log e-Batch"),
+                ("anomalie",        "Anomalie",          Impianto.ReqAnomalie,       "elenco eccezioni runtime"),
+            };
+        }
+        @foreach (var r in rows)
+        {
+            var rid = r.id;
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)">
+                <div style="flex:1">
+                    <div style="font-size:12px;font-weight:600">
+                        @r.lbl
+                        @if (r.active)
+                        {
+                            <span class="eb-pill eb-pill--warn" style="margin-left:6px;font-size:9px">in attesa</span>
+                        }
+                    </div>
+                    <div style="font-size:10.5px;color:var(--fg-3)">@r.nota</div>
+                </div>
+                <button class="eb-btn eb-btn--@(r.active ? "ghost" : "primary")"
+                        @onclick="@(() => Toggle(rid, !r.active))" style="font-size:11px">
+                    @(r.active ? "Annulla" : "Richiedi")
+                </button>
+            </div>
+        }
+    </div>
+
+    @if (Has("backup"))
+    {
+        <div class="eb-card">
+            <div class="eb-card__hd"><span>Ultimo backup</span><span class="eb-mono">automatico</span></div>
+            <div class="eb-card__big" style="font-size:18px">@Impianto.UltimoBackup.ToString("yyyy-MM-dd HH:mm")</div>
+            <div class="eb-card__row" style="margin-top:8px">
+                <span class="eb-card__row-l">Esito</span>
+                <span class="eb-card__row-r">
+                    <Tag Kind="@(Impianto.BackupOk ? "ok" : "err")">@(Impianto.BackupOk ? "OK" : "ERRORE")</Tag>
+                    <Dot Status="@(Impianto.BackupOk ? "ok" : "err")" Size="9" OnClick="OnBackupHist" Title="Storico backup" />
+                </span>
+            </div>
+            <div class="eb-card__row">
+                <span class="eb-card__row-l">Prossimo</span>
+                <span class="eb-card__row-r"><b>2026-04-30 03:00</b></span>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:10px">
+                <Btn Kind="ghost" Full="true" OnClick="OnBackupHist">
+                    <IconContent><Icon Name="history" Size="12" /></IconContent>
+                    <ChildContent>Storico</ChildContent>
+                </Btn>
+            </div>
+        </div>
+    }
+
+    @if (Has("files"))
+    {
+        <div class="eb-card">
+            <div class="eb-card__hd"><span>File &amp; allegati</span><span class="eb-mono">@_filesCount doc</span></div>
+            <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px">
+                @foreach (var f in _files.Take(3))
+                {
+                    <div style="display:flex;align-items:center;gap:8px;font-size:11px">
+                        <span style="width:22px;height:22px;border:1px solid var(--line-2);display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:8px;letter-spacing:.04em;text-transform:uppercase">@f.Tipo</span>
+                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">@f.Nome</span>
+                    </div>
+                }
+            </div>
+            <Btn Kind="primary" Full="true" OnClick="OnFilesOpen">
+                <IconContent><Icon Name="upload" Size="12" /></IconContent>
+                <ChildContent>Apri archivio</ChildContent>
+            </Btn>
+        </div>
+    }
+
+    @if (Has("api"))
+    {
+        <div class="eb-card">
+            <div class="eb-card__hd"><span>API endpoint</span><span class="eb-mono">v3.4</span></div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--fg-2);line-height:1.7">
+                <div style="color:var(--fg-3)">POST</div>
+                <div>/api/v3/plants/@Impianto.Id/exec</div>
+                <div style="color:var(--fg-3);margin-top:6px">GET</div>
+                <div>/api/v3/plants/@Impianto.Id/status</div>
+            </div>
+            <Btn Kind="ghost" Full="true" Style="margin-top:10px">
+                <IconContent><Icon Name="download" Size="12" /></IconContent>
+                <ChildContent>API key</ChildContent>
+            </Btn>
+        </div>
+    }
+
+    @if (Has("alarms"))
+    {
+        <div class="eb-card">
+            <div class="eb-card__hd"><span>Allarmi 24h</span><span class="eb-mono">SCADA</span></div>
+            <div class="eb-card__title">
+                <div class="eb-card__big" style="@($"color:{(Impianto.Online ? "var(--fg)" : "var(--err)")}")">
+                    @(Impianto.Online ? "3" : "17")
+                </div>
+                <Tag Kind="@(Impianto.Online ? "mute" : "err")">@(Impianto.Online ? "low" : "critical")</Tag>
+            </div>
+            <div class="eb-card__row">
+                <span class="eb-card__row-l">Critici</span>
+                <span class="eb-card__row-r"><b>@(Impianto.Online ? "0" : "4")</b></span>
+            </div>
+            <div class="eb-card__row">
+                <span class="eb-card__row-l">Warning</span>
+                <span class="eb-card__row-r"><b>@(Impianto.Online ? "3" : "13")</b></span>
+            </div>
+        </div>
+    }
+
+    @if (Has("uptime"))
+    {
+        <div class="eb-card">
+            <div class="eb-card__hd"><span>Uptime mensile</span><span class="eb-mono">aprile '26</span></div>
+            <div class="eb-card__big">@(Impianto.Online ? "99.7" : "94.2")<small>%</small></div>
+            <div class="eb-bars" style="margin-top:8px;height:30px">
+                @{
+                    var arr = new[] { 97, 98, 99, 99, 98, 99, 99, 100, 99, 98, 99, 99, 98, 97 };
+                }
+                @foreach (var v in arr)
+                {
+                    <div class="eb-bar" style="@($"height:{(v - 90) * 10}%")"></div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Impianto Impianto { get; set; } = default!;
+    [Parameter] public string[] Kpis { get; set; } = Array.Empty<string>();
+    [Parameter] public EventCallback OnBackupHist { get; set; }
+    [Parameter] public EventCallback OnFilesOpen { get; set; }
+
+    private List<FileAllegato> _files = new();
+    private int _filesCount;
+    private string _lastImpId = "";
+
+    private bool Has(string id) => Kpis.Contains(id);
+
+    private async Task Toggle(string tipo, bool valore)
+    {
+        await ImpiantiSvc.ImpostaRichiestaAsync(Impianto.Id, tipo, valore);
+        // refresh in-place
+        var fresh = await ImpiantiSvc.GetAsync(Impianto.Id);
+        if (fresh is not null)
+        {
+            Impianto.ReqBackupLocale = fresh.ReqBackupLocale;
+            Impianto.ReqBackupSpeciale = fresh.ReqBackupSpeciale;
+            Impianto.ReqDiscoServizio = fresh.ReqDiscoServizio;
+            Impianto.ReqLogCliente = fresh.ReqLogCliente;
+            Impianto.ReqAnomalie = fresh.ReqAnomalie;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Impianto.Id == _lastImpId) return;
+        _lastImpId = Impianto.Id;
+        _files = await FilesSvc.ByImpiantoAsync(Impianto.Id);
+        _filesCount = _files.Count;
+    }
+}

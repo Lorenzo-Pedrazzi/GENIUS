@@ -1,0 +1,139 @@
+﻿@page "/admin/variabili-sistema"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Admin")]
+
+@inject IVariabiliSistemaService VarSvc
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Variabili di sistema Â· EBATCH Console</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Variabili di sistema</h1>
+                <p>Configurazione globale dell'applicazione: timeout, retention, soglie, mittenti.</p>
+            </div>
+        </div>
+
+        @if (_v is null)
+        {
+            <div style="padding:40px;color:var(--fg-3)">Caricamentoâ€¦</div>
+        }
+        else
+        {
+            @if (!string.IsNullOrEmpty(_flash))
+            {
+                <div class="eb-pill eb-pill--ok" style="margin-bottom:16px;display:inline-block;padding:8px 14px">@_flash</div>
+            }
+            <EditForm Model="_v" OnValidSubmit="Save">
+                <div class="eb-tbl-wrap">
+                    <table class="eb-tbl" style="max-width:840px">
+                        <thead><tr><th style="width:55%">Variabile</th><th>Valore</th><th style="width:160px">UnitÃ </th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td><b>Heartbeat timeout</b><div class="eb-mono" style="font-size:10.5px;color:var(--fg-3)">Oltre questo intervallo l'impianto Ã¨ marcato offline.</div></td>
+                                <td><InputNumber @bind-Value="_v.HeartbeatTimeoutMinuti" class="eb-input" style="width:120px" /></td>
+                                <td>minuti</td>
+                            </tr>
+                            <tr>
+                                <td><b>Retention LogSito</b><div class="eb-mono" style="font-size:10.5px;color:var(--fg-3)">Giorni di retention per i log applicativi.</div></td>
+                                <td><InputNumber @bind-Value="_v.RetentionLogSitoGiorni" class="eb-input" style="width:120px" /></td>
+                                <td>giorni</td>
+                            </tr>
+                            <tr>
+                                <td><b>Retention LogEbatch</b><div class="eb-mono" style="font-size:10.5px;color:var(--fg-3)">Giorni di retention per i log telemetrici.</div></td>
+                                <td><InputNumber @bind-Value="_v.RetentionLogEbatchGiorni" class="eb-input" style="width:120px" /></td>
+                                <td>giorni</td>
+                            </tr>
+                            <tr>
+                                <td><b>Frequenza backup speciali</b><div class="eb-mono" style="font-size:10.5px;color:var(--fg-3)">PeriodicitÃ  richiesta backup speciale (per training IA).</div></td>
+                                <td><InputNumber @bind-Value="_v.BackupSpecialeFrequenzaGiorni" class="eb-input" style="width:120px" /></td>
+                                <td>giorni</td>
+                            </tr>
+                            <tr>
+                                <td><b>Soglia "in scadenza" licenze</b><div class="eb-mono" style="font-size:10.5px;color:var(--fg-3)">Sotto questa soglia la licenza Ã¨ marcata "in scadenza".</div></td>
+                                <td><InputNumber @bind-Value="_v.SogliaScadenzaLicenza" class="eb-input" style="width:120px" /></td>
+                                <td>giorni</td>
+                            </tr>
+                            <tr>
+                                <td><b>Preavviso disdetta CPP</b><div class="eb-mono" style="font-size:10.5px;color:var(--fg-3)">Giorni di preavviso obbligatorio per disdetta Care Plan.</div></td>
+                                <td><InputNumber @bind-Value="_v.PreavvisoDisdettaCppGiorni" class="eb-input" style="width:120px" /></td>
+                                <td>giorni</td>
+                            </tr>
+                            <tr>
+                                <td><b>Mittente solleciti</b></td>
+                                <td><InputText @bind-Value="_v.MittenteSolleciti" class="eb-input" /></td>
+                                <td>email</td>
+                            </tr>
+                            <tr>
+                                <td><b>Cc default solleciti</b></td>
+                                <td><InputText @bind-Value="_v.CcSolleciti" class="eb-input" /></td>
+                                <td>email</td>
+                            </tr>
+                            <tr>
+                                <td colspan="3" style="background:var(--surface-2);font-weight:600;padding:10px 12px">
+                                    Scheduler job
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><b>Scheduler abilitato</b><div class="eb-mono" style="font-size:10.5px;color:var(--fg-3)">Disabilitalo per fermare temporaneamente i job batch.</div></td>
+                                <td><InputCheckbox @bind-Value="_v.SchedulerAbilitato" /></td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td><b>Intervallo scheduler</b><div class="eb-mono" style="font-size:10.5px;color:var(--fg-3)">PeriodicitÃ  del tick principale del worker.</div></td>
+                                <td><InputNumber @bind-Value="_v.SchedulerIntervalloMinuti" class="eb-input" style="width:120px" /></td>
+                                <td>minuti</td>
+                            </tr>
+                            <tr>
+                                <td><b>Anticipo solleciti automatici</b><div class="eb-mono" style="font-size:10.5px;color:var(--fg-3)">Apre solleciti automatici X giorni prima della scadenza.</div></td>
+                                <td><InputNumber @bind-Value="_v.GiorniAnticipoSollecitoAutomatico" class="eb-input" style="width:120px" /></td>
+                                <td>giorni</td>
+                            </tr>
+                            <tr>
+                                <td><b>Anticipo promemoria check-up</b><div class="eb-mono" style="font-size:10.5px;color:var(--fg-3)">Email al referente N giorni prima del check-up annuale CPP.</div></td>
+                                <td><InputNumber @bind-Value="_v.GiorniAnticipoPromemoriaCheckup" class="eb-input" style="width:120px" /></td>
+                                <td>giorni</td>
+                            </tr>
+                            <tr>
+                                <td><b>Max solleciti automatici</b><div class="eb-mono" style="font-size:10.5px;color:var(--fg-3)">Oltre questo limite il job non apre piÃ¹ solleciti automatici.</div></td>
+                                <td><InputNumber @bind-Value="_v.MaxSollecitiAutomatici" class="eb-input" style="width:120px" /></td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="margin-top:18px;display:flex;gap:8px;justify-content:flex-end;max-width:840px">
+                    <span style="margin-right:auto;font-family:var(--mono);font-size:10.5px;color:var(--fg-3)">
+                        Ultima modifica: @_v.ModificatoIl.ToString("yyyy-MM-dd HH:mm") da @_v.ModificatoDa
+                    </span>
+                    <Btn Kind="primary" Type="submit">
+                        <IconContent><Icon Name="check" Size="12" /></IconContent>
+                        <ChildContent>Salva configurazione</ChildContent>
+                    </Btn>
+                </div>
+            </EditForm>
+        }
+    </div>
+</div>
+
+@code {
+    private VariabiliSistema? _v;
+    private string? _flash;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _v = await VarSvc.GetAsync();
+    }
+
+    private async Task Save()
+    {
+        if (_v is null) return;
+        var st = await AuthState.GetAuthenticationStateAsync();
+        var u = st.User?.Identity?.Name ?? "?";
+        await VarSvc.UpdateAsync(_v, u);
+        _flash = "Configurazione salvata.";
+        _v = await VarSvc.GetAsync();
+    }
+}

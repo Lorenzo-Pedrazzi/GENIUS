@@ -1,0 +1,225 @@
+﻿@page "/admin/progetti"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "GestoriOrdini")]
+
+@inject IProgettiService ProgettiSvc
+@inject IClientiService ClientiSvc
+
+<PageTitle>Anagrafiche Â· Progetti</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Progetti</h1>
+                <p>Lista progetti / iniziative interne legate ai clienti.</p>
+            </div>
+            <div class="eb-page__actions">
+                <a href="/admin/clienti" class="eb-filters__btn">Clienti</a>
+                <a href="/admin/ordini" class="eb-filters__btn">Ordini</a>
+                <Btn Kind="primary" OnClick="NewItem">
+                    <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                    <ChildContent>Nuovo progetto</ChildContent>
+                </Btn>
+            </div>
+        </div>
+
+        <div class="eb-stat-strip">
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Totale</div><div class="eb-stat-strip__val">@_items.Count</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Attivi</div><div class="eb-stat-strip__val">@_items.Count(p => p.Stato == "attivo")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Completati</div><div class="eb-stat-strip__val">@_items.Count(p => p.Stato == "completato")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Sospesi</div><div class="eb-stat-strip__val">@_items.Count(p => p.Stato == "sospeso")</div></div>
+        </div>
+
+        <div class="eb-filters">
+            <select class="eb-input" value="@_clienteF" @onchange="e => _clienteF = e.Value?.ToString() ?? string.Empty">
+                <option value="">â€” tutti i clienti â€”</option>
+                @foreach (var c in _clienti)
+                {
+                    <option value="@c.Id">@c.RagSoc</option>
+                }
+            </select>
+            <input class="eb-input" placeholder="cerca per descrizione/settoreâ€¦"
+                   value="@_q" @oninput="e => _q = e.Value?.ToString() ?? string.Empty" style="width:280px" />
+        </div>
+
+        <div class="eb-tbl-wrap">
+            <table class="eb-tbl">
+                <thead><tr>
+                    <th>ID</th><th>Cliente</th><th>Descrizione</th><th>Settore</th>
+                    <th>Inizio</th><th>Fine</th><th>Stato</th><th></th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var p in Filtered)
+                    {
+                        var cl = _clienti.FirstOrDefault(c => c.Id == p.ClienteId);
+                        var pp = p;
+                        <tr>
+                            <td><b class="eb-mono">P@(p.Id.ToString("D4"))</b></td>
+                            <td>@cl?.RagSoc</td>
+                            <td><b>@p.Descrizione</b></td>
+                            <td><Pill>@p.Settore</Pill></td>
+                            <td>@p.DataInizio.ToString("yyyy-MM-dd")</td>
+                            <td>@(p.DataFine?.ToString("yyyy-MM-dd") ?? "â€”")</td>
+                            <td>
+                                <Pill Kind="@(p.Stato == "attivo" ? "ok" : p.Stato == "completato" ? "default" : "warn")">@p.Stato</Pill>
+                            </td>
+                            <td>
+                                <div style="display:flex;gap:6px">
+                                    <Btn Kind="ghost" OnClick="@(() => Edit(pp))"><ChildContent>Modifica</ChildContent></Btn>
+                                    <Btn Kind="ghost" OnClick="@(() => AskDelete(pp))"><ChildContent>Elimina</ChildContent></Btn>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<Overlay Open="_showForm" OnClose="Cancel" Size="md"
+         Title="@(_editing?.Id == 0 ? "Nuovo progetto" : $"Modifica progetto P{_editing?.Id:D4}")">
+    <ChildContent>
+        @if (_editing is not null)
+        {
+            <EditForm Model="_editing" OnValidSubmit="Save">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                    <Field Label="Cliente">
+                        <InputSelect @bind-Value="_editing.ClienteId" class="eb-input">
+                            <option value="">â€” seleziona â€”</option>
+                            @foreach (var c in _clienti)
+                            {
+                                <option value="@c.Id">@c.RagSoc</option>
+                            }
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Settore">
+                        <InputText @bind-Value="_editing.Settore" class="eb-input" />
+                    </Field>
+                    <Field Label="Data inizio">
+                        <InputDate @bind-Value="_editingInizio" class="eb-input" />
+                    </Field>
+                    <Field Label="Data fine (opzionale)">
+                        <InputDate @bind-Value="_editingFine" class="eb-input" />
+                    </Field>
+                    <Field Label="Stato">
+                        <InputSelect @bind-Value="_editing.Stato" class="eb-input">
+                            <option>attivo</option>
+                            <option>completato</option>
+                            <option>sospeso</option>
+                        </InputSelect>
+                    </Field>
+                </div>
+                <div style="margin-top:14px">
+                    <Field Label="Descrizione">
+                        <InputText @bind-Value="_editing.Descrizione" class="eb-input" />
+                    </Field>
+                </div>
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="eb-field__err" style="margin-top:12px">@_error</div>
+                }
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="Cancel"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit">
+                        <IconContent><Icon Name="check" Size="12" /></IconContent>
+                        <ChildContent>Salva</ChildContent>
+                    </Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showDelete" OnClose="() => _showDelete = false" Size="sm" Title="Conferma eliminazione">
+    <ChildContent>
+        @if (_toDelete is not null)
+        {
+            <p>Eliminare il progetto <b>@_toDelete.Descrizione</b>?</p>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                <Btn Kind="ghost" OnClick="() => _showDelete = false"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="ConfirmDelete">
+                    <IconContent><Icon Name="x" Size="12" /></IconContent>
+                    <ChildContent>Elimina</ChildContent>
+                </Btn>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    private List<Progetto> _items = new();
+    private List<Cliente> _clienti = new();
+    private string _q = "", _clienteF = "";
+    private bool _showForm, _showDelete;
+    private Progetto? _editing, _toDelete;
+    private DateTime _editingInizio = DateTime.Today;
+    private DateTime? _editingFine;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        _items = await ProgettiSvc.AllAsync();
+        _clienti = await ClientiSvc.AllAsync();
+    }
+
+    private IEnumerable<Progetto> Filtered =>
+        _items.Where(p =>
+            (string.IsNullOrEmpty(_clienteF) || p.ClienteId == _clienteF) &&
+            (string.IsNullOrEmpty(_q) ||
+                p.Descrizione.Contains(_q, StringComparison.OrdinalIgnoreCase) ||
+                p.Settore.Contains(_q, StringComparison.OrdinalIgnoreCase)));
+
+    private void NewItem()
+    {
+        _editing = new Progetto { DataInizio = DateOnly.FromDateTime(DateTime.Today), Stato = "attivo" };
+        _editingInizio = DateTime.Today;
+        _editingFine = null;
+        _error = null;
+        _showForm = true;
+    }
+
+    private void Edit(Progetto p)
+    {
+        _editing = new Progetto
+        {
+            Id = p.Id, ClienteId = p.ClienteId, Descrizione = p.Descrizione,
+            Settore = p.Settore, DataInizio = p.DataInizio, DataFine = p.DataFine, Stato = p.Stato,
+        };
+        _editingInizio = p.DataInizio.ToDateTime(TimeOnly.MinValue);
+        _editingFine = p.DataFine?.ToDateTime(TimeOnly.MinValue);
+        _error = null;
+        _showForm = true;
+    }
+
+    private void Cancel() { _showForm = false; _editing = null; }
+
+    private async Task Save()
+    {
+        if (_editing is null) return;
+        if (string.IsNullOrEmpty(_editing.ClienteId)) { _error = "Seleziona un cliente"; return; }
+        _editing.DataInizio = DateOnly.FromDateTime(_editingInizio);
+        _editing.DataFine = _editingFine.HasValue ? DateOnly.FromDateTime(_editingFine.Value) : null;
+        try
+        {
+            if (_editing.Id == 0) await ProgettiSvc.CreateAsync(_editing);
+            else                  await ProgettiSvc.UpdateAsync(_editing);
+            _showForm = false; _editing = null;
+            await Reload();
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private void AskDelete(Progetto p) { _toDelete = p; _showDelete = true; }
+
+    private async Task ConfirmDelete()
+    {
+        if (_toDelete is null) return;
+        await ProgettiSvc.DeleteAsync(_toDelete.Id);
+        _showDelete = false; _toDelete = null;
+        await Reload();
+    }
+}

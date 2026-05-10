@@ -1,0 +1,40 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Pacchetti
+*.nupkg
+*.snupkg
+
+# Log
+*.log
+logs/
+
+# Database locali
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets / env
+.env
+.env.local
+appsettings.*.local.json
+secrets.json
+
+# Cache OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+*.swp
+*.swo
+.vscode/

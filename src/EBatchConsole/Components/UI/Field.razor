@@ -1,0 +1,20 @@
+@* label + input slot + hint/error, come ui.jsx Field. *@
+<label class="eb-field">
+    <span class="eb-field__lbl">@Label</span>
+    @ChildContent
+    @if (!string.IsNullOrEmpty(Hint) && string.IsNullOrEmpty(Error))
+    {
+        <span class="eb-field__hint">@Hint</span>
+    }
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <span class="eb-field__err">@Error</span>
+    }
+</label>
+
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

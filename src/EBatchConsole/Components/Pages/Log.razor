@@ -1,0 +1,129 @@
+﻿@page "/log"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "StaffInterno")]
+
+@inject ILogService LogSvc
+
+<PageTitle>Log Â· EBATCH Console</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Log di sistema</h1>
+                <p>Eventi dell'applicazione web e telemetria operativa dei nodi EBATCH connessi.</p>
+            </div>
+            <div class="eb-page__actions">
+                <Btn Kind="ghost"><IconContent><Icon Name="download" Size="12" /></IconContent><ChildContent>Esporta CSV</ChildContent></Btn>
+                <Btn Kind="ghost"><IconContent><Icon Name="download" Size="12" /></IconContent><ChildContent>JSON</ChildContent></Btn>
+            </div>
+        </div>
+
+        <div class="eb-stat-strip">
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Totale eventi</div><div class="eb-stat-strip__val">@DataCount.ToString("N0", _it)</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Info</div><div class="eb-stat-strip__val">@CountByLevel("info")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Warn</div><div class="eb-stat-strip__val">@CountByLevel("warn")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Error</div><div class="eb-stat-strip__val">@CountByLevel("error")</div></div>
+        </div>
+
+        <div class="eb-filters">
+            <div class="eb-filters__group">
+                <button class="@($"eb-filters__btn{(_src == "sito" ? " is-active" : "")}")" @onclick="@(() => _src = "sito")">Log sito</button>
+                <button class="@($"eb-filters__btn{(_src == "ebatch" ? " is-active" : "")}")" @onclick="@(() => _src = "ebatch")">Log EBATCH</button>
+            </div>
+            <div class="eb-filters__group">
+                @foreach (var l in new[] { "all", "info", "warn", "error" })
+                {
+                    var lv = l;
+                    <button class="@($"eb-filters__btn{(_lvl == lv ? " is-active" : "")}")" @onclick="@(() => _lvl = lv)">@lv</button>
+                }
+            </div>
+            <input class="eb-input" placeholder="cercaâ€¦" value="@_q" @oninput="e => _q = e.Value?.ToString() ?? string.Empty" style="width:240px" />
+            <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--fg-3);letter-spacing:.04em">
+                @FilteredCount / @DataCount eventi
+            </span>
+        </div>
+
+        <div class="eb-tbl-wrap" style="max-height:calc(100vh - 380px)">
+            <table class="eb-tbl">
+                @if (_src == "sito")
+                {
+                    <thead>
+                        <tr><th style="width:150px">Timestamp</th><th>Livello</th><th>Azione</th><th>Utente</th><th>Dettaglio</th><th>IP</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var l in FilteredSito)
+                        {
+                            <tr>
+                                <td>@l.Ts.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                <td><Pill Kind="@LevelKind(l.Livello)">@l.Livello</Pill></td>
+                                <td><b>@l.Azione</b></td>
+                                <td>@l.Utente</td>
+                                <td>@l.Dettaglio</td>
+                                <td style="color:var(--fg-3)">@l.Ip</td>
+                            </tr>
+                        }
+                    </tbody>
+                }
+                else
+                {
+                    <thead>
+                        <tr>
+                            <th style="width:170px">Timestamp</th><th>Livello</th><th>Codice</th>
+                            <th>Impianto</th><th>Tag</th><th>Valore</th><th>Messaggio</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var l in FilteredEbatch)
+                        {
+                            <tr>
+                                <td>@l.Ts.ToString("yyyy-MM-dd HH:mm:ss") . @l.Millis.ToString("D3")</td>
+                                <td><Pill Kind="@LevelKind(l.Livello)">@l.Livello</Pill></td>
+                                <td><b>@l.Codice</b></td>
+                                <td>@l.ImpiantoId</td>
+                                <td style="color:var(--fg-3)">@l.Tag</td>
+                                <td>@l.Valore</td>
+                                <td>@l.Messaggio</td>
+                            </tr>
+                        }
+                    </tbody>
+                }
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<LogSitoEntry> _sito = new();
+    private List<LogEbatchEntry> _ebatch = new();
+    private string _src = "sito", _lvl = "all", _q = "";
+    private static readonly System.Globalization.CultureInfo _it = new("it-IT");
+
+    protected override async Task OnInitializedAsync()
+    {
+        _sito = await LogSvc.LogSitoAsync();
+        _ebatch = await LogSvc.LogEbatchAsync();
+    }
+
+    private int DataCount => _src == "sito" ? _sito.Count : _ebatch.Count;
+    private int FilteredCount => _src == "sito" ? FilteredSito.Count() : FilteredEbatch.Count();
+
+    private IEnumerable<LogSitoEntry> FilteredSito =>
+        _sito.Where(l =>
+            (_lvl == "all" || l.Livello == _lvl) &&
+            (string.IsNullOrEmpty(_q) || $"{l.Ts:yyyy-MM-dd} {l.Livello} {l.Azione} {l.Utente} {l.Dettaglio} {l.Ip}"
+                .Contains(_q, StringComparison.OrdinalIgnoreCase)));
+
+    private IEnumerable<LogEbatchEntry> FilteredEbatch =>
+        _ebatch.Where(l =>
+            (_lvl == "all" || l.Livello == _lvl) &&
+            (string.IsNullOrEmpty(_q) || $"{l.Ts:yyyy-MM-dd} {l.Livello} {l.Codice} {l.ImpiantoId} {l.Tag} {l.Valore} {l.Messaggio}"
+                .Contains(_q, StringComparison.OrdinalIgnoreCase)));
+
+    private int CountByLevel(string lvl) =>
+        _src == "sito" ? _sito.Count(l => l.Livello == lvl)
+                       : _ebatch.Count(l => l.Livello == lvl);
+
+    private static string LevelKind(string l) =>
+        l == "info" ? "ok" : l == "warn" ? "warn" : "err";
+}

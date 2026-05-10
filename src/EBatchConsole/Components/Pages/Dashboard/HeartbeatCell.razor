@@ -1,0 +1,72 @@
+@implements IDisposable
+
+<div class="eb-heartbeat">
+    <div class="eb-heartbeat__top">
+        <span class="eb-heartbeat__lbl"
+              style="@($"color:{(Impianto?.Online == true ? "#047857" : "var(--err)")}")">
+            @(Impianto?.Online == true ? "CONNESSO" : "OFFLINE")
+        </span>
+        <span class="@($"eb-heartbeat__pulse{(Impianto?.Online == true ? "" : " eb-heartbeat__pulse--off")}")"></span>
+    </div>
+    <div class="eb-heartbeat__sub">
+        @if (Impianto?.Online == true)
+        {
+            <text>heartbeat ogni 5s · last @_pulse s ago</text>
+        }
+        else
+        {
+            <text>no heartbeat</text>
+        }
+    </div>
+    <div class="eb-heartbeat__sub" style="font-size: 10.5px; color: var(--fg-2)">
+        @if (Impianto?.Online == true && Impianto.OnlineDa is not null)
+        {
+            <text>online da @Impianto.OnlineDa.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</text>
+        }
+        else if (Impianto?.OfflineDa is not null)
+        {
+            <text>offline da @Impianto.OfflineDa.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</text>
+        }
+    </div>
+    @if (Impianto?.Bloccato == true)
+    {
+        <div class="eb-heartbeat__sub" style="font-size: 10.5px; color: var(--err); font-weight: 600">
+            ⛔ BLOCCATO: @Impianto.MotivoBlocco
+        </div>
+    }
+    <div class="eb-heartbeat__sub" style="font-size: 9px">
+        @Impianto?.IpAddress · TLS · API v3
+        @if (!string.IsNullOrEmpty(Impianto?.Ldk))
+        {
+            <text> · LDK <span class="eb-mono">@Impianto.Ldk</span></text>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public Impianto? Impianto { get; set; }
+
+    private int _pulse;
+    private System.Threading.Timer? _timer;
+    private string _lastImpId = "";
+
+    protected override void OnParametersSet()
+    {
+        if (Impianto is not null && Impianto.Id != _lastImpId)
+        {
+            _pulse = Impianto.HeartbeatSec ?? 0;
+            _lastImpId = Impianto.Id;
+            _timer?.Dispose();
+            if (Impianto.Online)
+            {
+                _timer = new System.Threading.Timer(_ =>
+                {
+                    _pulse++;
+                    InvokeAsync(StateHasChanged);
+                }, null, 1000, 1000);
+            }
+        }
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}

@@ -1,0 +1,285 @@
+@page "/admin/impianti"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Admin")]
+
+@inject IImpiantiService ImpiantiSvc
+@inject IClientiService ClientiSvc
+
+<PageTitle>Anagrafiche · Impianti</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Anagrafiche · Impianti</h1>
+                <p>Gestione impianti EBATCH installati: assegnazione cliente, dati di rete, stato online.</p>
+            </div>
+            <div class="eb-page__actions">
+                <a href="/admin/clienti" class="eb-filters__btn">Clienti</a>
+                <a href="/admin/licenze" class="eb-filters__btn">Licenze</a>
+                <Btn Kind="primary" OnClick="NewImp">
+                    <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                    <ChildContent>Nuovo impianto</ChildContent>
+                </Btn>
+            </div>
+        </div>
+
+        <div class="eb-stat-strip">
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Totale impianti</div><div class="eb-stat-strip__val">@_impianti.Count</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Online</div><div class="eb-stat-strip__val" style="color:var(--ok)">@_impianti.Count(i => i.Online)</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Offline</div><div class="eb-stat-strip__val" style="color:var(--err)">@_impianti.Count(i => !i.Online)</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Backup OK</div><div class="eb-stat-strip__val">@_impianti.Count(i => i.BackupOk)</div></div>
+        </div>
+
+        <div class="eb-filters">
+            <div class="eb-filters__group">
+                @foreach (var f in new[] { "tutti", "online", "offline" })
+                {
+                    var ff = f;
+                    <button class="@($"eb-filters__btn{(_filter == ff ? " is-active" : "")}")" @onclick="@(() => _filter = ff)">@ff</button>
+                }
+            </div>
+            <select class="eb-input" value="@_clienteF" @onchange="e => _clienteF = e.Value?.ToString() ?? string.Empty">
+                <option value="">— tutti i clienti —</option>
+                @foreach (var c in _clienti)
+                {
+                    <option value="@c.Id">@c.RagSoc</option>
+                }
+            </select>
+            <input class="eb-input" placeholder="cerca per nome/IP/PLC…"
+                   value="@_q" @oninput="e => _q = e.Value?.ToString() ?? string.Empty" style="width:240px" />
+            <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--fg-3)">
+                @Filtered.Count() / @_impianti.Count
+            </span>
+        </div>
+
+        <div class="eb-tbl-wrap">
+            <table class="eb-tbl">
+                <thead><tr>
+                    <th>ID</th><th>Cliente</th><th>Nome</th><th>PLC</th><th>Versione</th>
+                    <th>EBATCH</th><th>IP</th><th>Stato</th><th>Backup</th><th></th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var i in Filtered)
+                    {
+                        var cl = _clienti.FirstOrDefault(c => c.Id == i.ClienteId);
+                        <tr>
+                            <td><b class="eb-mono">@i.Id</b></td>
+                            <td>@cl?.RagSoc</td>
+                            <td><b>@i.Nome</b></td>
+                            <td>@i.PlcTipo</td>
+                            <td class="eb-mono">@i.PlcVer</td>
+                            <td class="eb-mono">@i.EbatchVer</td>
+                            <td class="eb-mono">@i.IpAddress</td>
+                            <td>
+                                <button class="@($"eb-pill eb-pill--{(i.Online ? "ok" : "err")}")"
+                                        @onclick="@(() => Toggle(i.Id))"
+                                        style="cursor:pointer;border:none">
+                                    @(i.Online ? "online" : "offline")
+                                </button>
+                            </td>
+                            <td>
+                                <Pill Kind="@(i.BackupOk ? "ok" : "err")">@(i.BackupOk ? "OK" : "errore")</Pill>
+                            </td>
+                            <td>
+                                <div style="display:flex;gap:6px">
+                                    <Btn Kind="ghost" OnClick="@(() => Edit(i))"><ChildContent>Modifica</ChildContent></Btn>
+                                    <a class="eb-filters__btn" href="/impianto/@i.Id/collaudo" title="Form di collaudo (Allegato E)">Collaudo</a>
+                                    <a class="eb-filters__btn" href="/careplan/@i.Id" title="Care Plan Protection">CPP</a>
+                                    <Btn Kind="ghost" OnClick="@(() => AskDelete(i))"><ChildContent>Elimina</ChildContent></Btn>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<Overlay Open="_showForm" OnClose="Cancel" Size="md"
+         Title="@(string.IsNullOrEmpty(_editing?.Id) ? "Nuovo impianto" : $"Modifica impianto {_editing?.Id}")">
+    <ChildContent>
+        @if (_editing is not null)
+        {
+            <EditForm Model="_editing" OnValidSubmit="Save">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                    <Field Label="Cliente">
+                        <InputSelect @bind-Value="_editing.ClienteId" class="eb-input">
+                            <option value="">— seleziona —</option>
+                            @foreach (var c in _clienti)
+                            {
+                                <option value="@c.Id">@c.RagSoc</option>
+                            }
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Nome impianto">
+                        <InputText @bind-Value="_editing.Nome" class="eb-input" placeholder="Linea A" />
+                    </Field>
+                    <Field Label="Tipo PLC">
+                        <InputSelect @bind-Value="_editing.PlcTipo" class="eb-input">
+                            @foreach (var p in PLC_TIPI)
+                            {
+                                <option value="@p">@p</option>
+                            }
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Versione PLC">
+                        <InputText @bind-Value="_editing.PlcVer" class="eb-input" placeholder="3.5.12" />
+                    </Field>
+                    <Field Label="Versione EBATCH">
+                        <InputText @bind-Value="_editing.EbatchVer" class="eb-input" placeholder="2.7.18" />
+                    </Field>
+                    <Field Label="Indirizzo IP">
+                        <InputText @bind-Value="_editing.IpAddress" class="eb-input" placeholder="10.20.10.100" />
+                    </Field>
+                    <Field Label="Data installazione">
+                        <InputDate @bind-Value="_editingInstallato" class="eb-input" />
+                    </Field>
+                    <Field Label="Online">
+                        <InputCheckbox @bind-Value="_editing.Online" />
+                    </Field>
+                </div>
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="eb-field__err" style="margin-top:12px">@_error</div>
+                }
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="Cancel"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit">
+                        <IconContent><Icon Name="check" Size="12" /></IconContent>
+                        <ChildContent>Salva</ChildContent>
+                    </Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showDelete" OnClose="() => _showDelete = false" Size="sm" Title="Conferma eliminazione">
+    <ChildContent>
+        @if (_toDelete is not null)
+        {
+            <p>Eliminare l'impianto <b>@_toDelete.Nome</b> (@_toDelete.Id)?</p>
+            <p style="color:var(--err);font-size:11.5px">
+                Verranno eliminati tutti i contratti, backup, assistenze e file associati.
+            </p>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                <Btn Kind="ghost" OnClick="() => _showDelete = false"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="ConfirmDelete">
+                    <IconContent><Icon Name="x" Size="12" /></IconContent>
+                    <ChildContent>Elimina</ChildContent>
+                </Btn>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    private static readonly string[] PLC_TIPI =
+    {
+        "Siemens S7-1500","Siemens S7-1200","Siemens S7-300",
+        "Allen-Bradley CompactLogix 5380","Allen-Bradley ControlLogix 5580",
+        "Beckhoff CX5140","Beckhoff CX2040",
+        "Schneider M580","Schneider M340",
+        "Omron NX1P2","Mitsubishi FX5U",
+    };
+
+    private List<Impianto> _impianti = new();
+    private List<Cliente> _clienti = new();
+    private string _filter = "tutti";
+    private string _clienteF = "";
+    private string _q = "";
+    private bool _showForm, _showDelete;
+    private Impianto? _editing, _toDelete;
+    private DateTime _editingInstallato = DateTime.Today;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        _impianti = await ImpiantiSvc.AllAsync();
+        _clienti = await ClientiSvc.AllAsync();
+    }
+
+    private IEnumerable<Impianto> Filtered =>
+        _impianti.Where(i =>
+            (_filter == "tutti" || (_filter == "online" ? i.Online : !i.Online)) &&
+            (string.IsNullOrEmpty(_clienteF) || i.ClienteId == _clienteF) &&
+            (string.IsNullOrEmpty(_q) ||
+                i.Nome.Contains(_q, StringComparison.OrdinalIgnoreCase) ||
+                i.IpAddress.Contains(_q, StringComparison.OrdinalIgnoreCase) ||
+                i.PlcTipo.Contains(_q, StringComparison.OrdinalIgnoreCase)));
+
+    private void NewImp()
+    {
+        _editing = new Impianto
+        {
+            Online = true,
+            PlcTipo = PLC_TIPI[0],
+            Installato = DateOnly.FromDateTime(DateTime.Today),
+        };
+        _editingInstallato = DateTime.Today;
+        _error = null;
+        _showForm = true;
+    }
+
+    private void Edit(Impianto i)
+    {
+        _editing = new Impianto
+        {
+            Id = i.Id, ClienteId = i.ClienteId, Nome = i.Nome, PlcTipo = i.PlcTipo,
+            PlcVer = i.PlcVer, EbatchVer = i.EbatchVer, Online = i.Online,
+            HeartbeatSec = i.HeartbeatSec, IpAddress = i.IpAddress,
+            Installato = i.Installato, UltimoBackup = i.UltimoBackup,
+            BackupOk = i.BackupOk, OreAssistenzaTot = i.OreAssistenzaTot,
+        };
+        _editingInstallato = i.Installato.ToDateTime(TimeOnly.MinValue);
+        _error = null;
+        _showForm = true;
+    }
+
+    private void Cancel() { _showForm = false; _editing = null; }
+
+    private async Task Save()
+    {
+        if (_editing is null) return;
+        if (string.IsNullOrEmpty(_editing.ClienteId))
+        {
+            _error = "Seleziona un cliente";
+            return;
+        }
+        _editing.Installato = DateOnly.FromDateTime(_editingInstallato);
+        try
+        {
+            if (string.IsNullOrEmpty(_editing.Id))
+            {
+                _editing.UltimoBackup = DateTime.UtcNow;
+                _editing.BackupOk = true;
+                await ImpiantiSvc.CreateAsync(_editing);
+            }
+            else
+                await ImpiantiSvc.UpdateAsync(_editing);
+            _showForm = false; _editing = null;
+            await Reload();
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private void AskDelete(Impianto i) { _toDelete = i; _showDelete = true; }
+
+    private async Task ConfirmDelete()
+    {
+        if (_toDelete is null) return;
+        await ImpiantiSvc.DeleteAsync(_toDelete.Id);
+        _showDelete = false; _toDelete = null;
+        await Reload();
+    }
+
+    private async Task Toggle(string id)
+    {
+        await ImpiantiSvc.ToggleOnlineAsync(id);
+        await Reload();
+    }
+}

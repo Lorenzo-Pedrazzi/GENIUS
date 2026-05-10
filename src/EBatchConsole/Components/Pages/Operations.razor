@@ -1,0 +1,364 @@
+@page "/operations"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "StaffInterno")]
+@implements IDisposable
+
+@inject ILicenzeService LicenzeSvc
+@inject IClientiService ClientiSvc
+@inject IImpiantiService ImpiantiSvc
+@inject DateProvider Now
+@inject NavigationManager Nav
+@inject IUiNotifier UiNotifier
+
+<PageTitle>Operations · EBATCH Console</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Operations · Licenze</h1>
+                <p>Vista operativa con filtri avanzati per gestione scadenze, solleciti e rinnovi.</p>
+            </div>
+            <div class="eb-page__actions">
+                <Btn Kind="ghost"><IconContent><Icon Name="download" Size="12"/></IconContent><ChildContent>Esporta CSV</ChildContent></Btn>
+                <Btn Kind="primary"><IconContent><Icon Name="mail" Size="12"/></IconContent><ChildContent>Solleciti batch</ChildContent></Btn>
+            </div>
+        </div>
+
+        @* KPI strip *@
+        <div class="eb-stat-strip">
+            @foreach (var s in _stats)
+            {
+                <div class="eb-stat-strip__cell">
+                    <div class="eb-stat-strip__lbl">@s.Lbl</div>
+                    <div class="eb-stat-strip__val">@s.Val</div>
+                    <div style="font-size:10.5px;color:var(--fg-3);margin-top:4px;font-family:var(--mono)">@s.Sub</div>
+                </div>
+            }
+        </div>
+
+        @* Preset chips *@
+        <div class="eb-ops__chips">
+            @foreach (var p in PRESETS)
+            {
+                var active = _preset == p.Id ? " is-active" : "";
+                var tone = string.IsNullOrEmpty(p.Tone) ? "" : $" eb-ops__chip--{p.Tone}";
+                <button class="@($"eb-ops__chip{active}{tone}")" @onclick="() => _preset = p.Id">
+                    @p.Lbl
+                    <span class="eb-ops__chip-count">@(_counts.GetValueOrDefault(p.Id, 0))</span>
+                </button>
+            }
+        </div>
+
+        @* Filtri avanzati *@
+        <div class="eb-ops__filters">
+            <div class="eb-ops__field">
+                <span class="eb-ops__field-lbl">Cerca</span>
+                <input value="@_q" @oninput="e => _q = e.Value?.ToString() ?? string.Empty" placeholder="cliente, ID, tipo…" />
+            </div>
+            <div class="eb-ops__field">
+                <span class="eb-ops__field-lbl">Pagamento</span>
+                <select @bind="_pagatoF">
+                    <option value="any">qualsiasi</option>
+                    <option value="paid">pagate</option>
+                    <option value="unpaid">non saldate</option>
+                </select>
+            </div>
+            <div class="eb-ops__field">
+                <span class="eb-ops__field-lbl">Stato</span>
+                <select @bind="_statoF">
+                    <option value="any">qualsiasi</option>
+                    <option value="attiva">attiva</option>
+                    <option value="in scadenza">in scadenza</option>
+                    <option value="scaduta">scaduta</option>
+                    <option value="sospesa">sospesa</option>
+                </select>
+            </div>
+            <div class="eb-ops__field">
+                <span class="eb-ops__field-lbl">Tipo licenza</span>
+                <select @bind="_tipoF">
+                    <option value="any">qualsiasi</option>
+                    @foreach (var t in _tipiUnici)
+                    {
+                        <option value="@t">@t</option>
+                    }
+                </select>
+            </div>
+            <div class="eb-ops__field">
+                <span class="eb-ops__field-lbl">Scade entro</span>
+                <input type="date" value="@_scadEntro" @oninput="e => _scadEntro = e.Value?.ToString() ?? string.Empty" />
+            </div>
+            <div class="eb-ops__field">
+                <span class="eb-ops__field-lbl">Importo minimo €</span>
+                <input type="number" value="@_importoMin" @oninput="e => _importoMin = e.Value?.ToString() ?? string.Empty" placeholder="es. 5000" />
+            </div>
+            <div class="eb-ops__field">
+                <span class="eb-ops__field-lbl">Risultati</span>
+                <div style="padding:8px 10px;font-family:var(--mono);font-size:13px;font-weight:600">
+                    @_filtered.Count licenze
+                </div>
+            </div>
+            <button class="eb-ops__reset" @onclick="Reset">Reset filtri</button>
+        </div>
+
+        @* Risultati *@
+        @if (_filtered.Count == 0)
+        {
+            <div class="eb-ops__empty">
+                Nessuna licenza corrisponde ai criteri selezionati.<br />
+                <small style="margin-top:8px;display:inline-block">Prova a rimuovere qualche filtro o cambiare il preset.</small>
+            </div>
+        }
+        else
+        {
+            @foreach (var l in _filtered)
+            {
+                var cl = _clienti.FirstOrDefault(c => c.Id == l.ClienteId);
+                var g = Now.GiorniAScadenza(l.DataScadenza);
+                var isOpen = _openId == l.Id;
+                var flagTone = !l.Pagato ? "err" : g < 0 ? "err" : g <= 60 ? "warn" : "ok";
+                var dueColor = g < 0 ? "var(--err)" : g <= 60 ? "var(--warn)" : g <= 180 ? "var(--primary)" : "var(--ok)";
+                var dueProg = Math.Max(0, Math.Min(1.0, g / 365.0));
+                var impCovered = _impianti.Where(i => l.Impianti.Contains(i.Id)).ToList();
+
+                <div class="@($"eb-ops__row{(isOpen ? " is-open" : "")}")">
+                    <button class="eb-ops__row-hd" @onclick="() => _openId = isOpen ? null : l.Id">
+                        <span class="@($"eb-ops__row-flag is-{flagTone}")"></span>
+                        <div>
+                            <span class="eb-ops__col-lbl">Licenza · @cl?.RagSoc</span>
+                            <div class="eb-ops__col-id">@l.Id <small>@l.Tipo</small></div>
+                        </div>
+                        <div class="eb-ops__col">
+                            <span class="eb-ops__col-lbl">Copertura</span>
+                            <b>@l.Copertura</b>
+                            <div style="color:var(--fg-3);font-size:11px;margin-top:2px">@l.Impianti.Length impianti</div>
+                        </div>
+                        <div class="eb-ops__col">
+                            <span class="eb-ops__col-lbl">Pagamento</span>
+                            <Tag Kind="@(l.Pagato ? "ok" : "err")">@(l.Pagato ? "pagato" : "non saldato")</Tag>
+                        </div>
+                        <div class="eb-ops__col">
+                            <span class="eb-ops__col-lbl">Importo</span>
+                            <b class="eb-ops__col-mono">€ @l.Prezzo.ToString("N0", _it)</b>
+                        </div>
+                        <div class="eb-ops__col eb-ops__col-due">
+                            <span class="eb-ops__col-lbl">Scadenza</span>
+                            <b class="eb-ops__col-mono">@l.DataScadenza.ToString("yyyy-MM-dd")</b>
+                            <span style="@($"font-size:10.5px;color:{dueColor};font-family:var(--mono);font-weight:700")">
+                                @(g < 0 ? $"scaduta da {Math.Abs(g)}gg" : $"+{g}gg")
+                            </span>
+                            <div class="eb-ops__col-due-bar">
+                                <span style="@($"width:{dueProg * 100:F1}%;background:{dueColor}")"></span>
+                            </div>
+                        </div>
+                        <Tag Kind="@(l.Stato == "attiva" ? "ok" : l.Stato == "in scadenza" ? "warn" : "err")">@l.Stato</Tag>
+                        <span class="eb-ops__chev"><Icon Name="chev" Size="14" /></span>
+                    </button>
+
+                    @if (isOpen)
+                    {
+                        <div class="eb-ops__row-body">
+                            <div class="eb-ops__sec">
+                                <h4>Dettagli licenza</h4>
+                                <dl class="eb-ops__kv">
+                                    <dt>Cliente</dt><dd>@cl?.RagSoc <small style="color:var(--fg-3);font-family:var(--mono);font-weight:500">· @cl?.Citta</small></dd>
+                                    <dt>P.IVA</dt><dd class="eb-ops__col-mono">@cl?.Piva</dd>
+                                    <dt>Referente</dt><dd>@cl?.Referente</dd>
+                                    <dt>Email</dt><dd class="eb-ops__col-mono">@cl?.Email</dd>
+                                    <dt>Tipo</dt><dd>@l.Tipo</dd>
+                                    <dt>Moduli</dt><dd>@string.Join(" · ", l.Moduli)</dd>
+                                    <dt>Seats</dt><dd>@l.Seats</dd>
+                                    <dt>Attivata</dt><dd class="eb-ops__col-mono">@l.DataAttivazione.ToString("yyyy-MM-dd")</dd>
+                                    <dt>Scade</dt><dd class="eb-ops__col-mono" style="@($"color:{dueColor}")">
+                                        @l.DataScadenza.ToString("yyyy-MM-dd") (@(g < 0 ? $"scaduta da {Math.Abs(g)}gg" : $"+{g}gg"))
+                                    </dd>
+                                </dl>
+                                <div class="eb-ops__actions">
+                                    <Btn Kind="@(l.Pagato ? "ghost" : "primary")" OnClick="() => _showMail = l">
+                                        <IconContent><Icon Name="mail" Size="12" /></IconContent>
+                                        <ChildContent>@(l.Pagato ? "Email cliente" : "Sollecito pagamento")</ChildContent>
+                                    </Btn>
+                                    <Btn Kind="ghost"><IconContent><Icon Name="download" Size="12" /></IconContent><ChildContent>Fattura PDF</ChildContent></Btn>
+                                    <Btn Kind="ghost"><IconContent><Icon Name="history" Size="12" /></IconContent><ChildContent>Storico</ChildContent></Btn>
+                                    <Btn Kind="ghost"><IconContent><Icon Name="arrow" Size="12" /></IconContent><ChildContent>Rinnova</ChildContent></Btn>
+                                </div>
+                            </div>
+                            <div class="eb-ops__sec">
+                                <h4>Impianti coperti (@impCovered.Count)</h4>
+                                <div class="eb-ops__imp-list">
+                                    @if (impCovered.Count == 0)
+                                    {
+                                        <div style="color:var(--fg-3);font-size:11.5px;padding:8px">Nessun impianto associato</div>
+                                    }
+                                    @foreach (var i in impCovered)
+                                    {
+                                        <div class="eb-ops__imp">
+                                            <Dot Status="@(i.Online ? "ok" : "err")" Size="9" />
+                                            <b>@i.Nome</b>
+                                            <small>@i.Id.ToUpperInvariant()</small>
+                                            <small>@i.PlcTipo</small>
+                                            <small style="font-family:var(--mono)">@i.IpAddress</small>
+                                            <Btn Kind="ghost" OnClick="@(() => Nav.NavigateTo("/dashboard?imp=" + i.Id))">
+                                                <IconContent><Icon Name="arrow" Size="11" /></IconContent>
+                                                <ChildContent>Apri dashboard</ChildContent>
+                                            </Btn>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@* Sollecito mail per la licenza scelta *@
+@if (_showMail is not null)
+{
+    var cl = _clienti.FirstOrDefault(c => c.Id == _showMail.ClienteId);
+    var impL = _impianti.Where(i => _showMail.Impianti.Contains(i.Id)).ToList();
+    var impRef = impL.FirstOrDefault() ?? new Impianto { Id = "—", Nome = _showMail.Copertura };
+    var contrShape = new Contratto
+    {
+        Id = -1,
+        Slug = "lic",
+        Tipo = $"{_showMail.Tipo} ({_showMail.Id})",
+        Stato = _showMail.Stato,
+        Pagato = _showMail.Pagato,
+        Prezzo = _showMail.Prezzo,
+        DataAttivazione = _showMail.DataAttivazione,
+        DataScadenza = _showMail.DataScadenza,
+        Solleciti = _showMail.Solleciti,
+    };
+    <MailSollecitoOverlay Open="true" OnClose="() => _showMail = null"
+                          Cliente="cl" Impianto="impRef" Contratto="contrShape"
+                          OnSent="() => { if (_showMail is not null) _showMail.Solleciti++; }" />
+}
+
+@code {
+    private record Preset(string Id, string Lbl, string Tone, Func<Licenza, DateProvider, bool> Fn);
+
+    private static readonly Preset[] PRESETS =
+    {
+        new("all",        "Tutte",                "",     (_, _) => true),
+        new("unpaid",     "Non pagate",           "err",  (l, _) => !l.Pagato),
+        new("expiring60", "In scadenza ≤ 60gg",   "warn", (l, n) => { var g = n.GiorniAScadenza(l.DataScadenza); return g >= 0 && g <= 60; }),
+        new("expiring90", "In scadenza ≤ 90gg",   "warn", (l, n) => { var g = n.GiorniAScadenza(l.DataScadenza); return g >= 0 && g <= 90; }),
+        new("expired",    "Scadute",              "err",  (l, n) => n.GiorniAScadenza(l.DataScadenza) < 0),
+        new("active",     "Attive",               "ok",   (l, _) => l.Stato == "attiva"),
+        new("site",       "Site License",         "",     (l, _) => l.Copertura.Contains("tutti", StringComparison.OrdinalIgnoreCase) || l.Tipo == "Site License"),
+        new("multiplant", "Multi-impianto",       "",     (l, _) => l.Impianti.Length > 1),
+    };
+
+    private static readonly System.Globalization.CultureInfo _it = new("it-IT");
+
+    private List<Licenza> _all = new();
+    private List<Cliente> _clienti = new();
+    private List<Impianto> _impianti = new();
+
+    private string _preset = "expiring90";
+    private string _q = "", _statoF = "any", _pagatoF = "any", _tipoF = "any";
+    private string _scadEntro = "", _importoMin = "";
+    private string? _openId;
+    private Licenza? _showMail;
+    private string[] _tipiUnici = Array.Empty<string>();
+
+    private List<Licenza> _filtered = new();
+    private Dictionary<string, int> _counts = new();
+    private (string Lbl, string Val, string Sub)[] _stats = Array.Empty<(string, string, string)>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        UiNotifier.OnEntityChanged += OnNotify;
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        _all = await LicenzeSvc.AllAsync();
+        _clienti = await ClientiSvc.AllAsync();
+        _impianti = await ImpiantiSvc.AllAsync();
+        _tipiUnici = _all.Select(l => l.Tipo).Distinct().ToArray();
+        Recompute();
+        StateHasChanged();
+    }
+
+    private void OnNotify(string topic)
+    {
+        if (topic is UiTopics.Licenze or UiTopics.Contratti or UiTopics.Solleciti)
+            InvokeAsync(Reload);
+    }
+
+    public void Dispose() => UiNotifier.OnEntityChanged -= OnNotify;
+
+    // Recompute prima del render (non dopo!), così la lista mostrata riflette sempre
+    // gli ultimi filtri. Con OnAfterRender il rendering era sempre "shiftato di un click".
+    protected override void OnParametersSet() => Recompute();
+
+    // Per i click sui chip / change sui select serve un trigger esplicito che ricalcoli
+    // PRIMA del re-render successivo: usiamo OnAfterRender ma con StateHasChanged
+    // condizionato a un cambio reale dei filtri.
+    private string _lastFilterKey = "";
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var key = $"{_preset}|{_statoF}|{_pagatoF}|{_tipoF}|{_scadEntro}|{_importoMin}|{_q}";
+        if (key != _lastFilterKey)
+        {
+            _lastFilterKey = key;
+            Recompute();
+            StateHasChanged();
+        }
+    }
+
+    private void Recompute()
+    {
+        _counts = PRESETS.ToDictionary(p => p.Id, p => _all.Count(l => p.Fn(l, Now)));
+
+        var presetFn = PRESETS.First(p => p.Id == _preset).Fn;
+        IEnumerable<Licenza> q = _all.Where(l => presetFn(l, Now));
+
+        if (_statoF != "any")  q = q.Where(l => l.Stato == _statoF);
+        if (_pagatoF == "paid")   q = q.Where(l => l.Pagato);
+        if (_pagatoF == "unpaid") q = q.Where(l => !l.Pagato);
+        if (_tipoF != "any")   q = q.Where(l => l.Tipo == _tipoF);
+        if (DateOnly.TryParse(_scadEntro, out var d))
+            q = q.Where(l => l.DataScadenza <= d);
+        if (decimal.TryParse(_importoMin, out var m))
+            q = q.Where(l => l.Prezzo >= m);
+        if (!string.IsNullOrEmpty(_q))
+        {
+            var lower = _q.ToLowerInvariant();
+            q = q.Where(l =>
+            {
+                var cl = _clienti.FirstOrDefault(c => c.Id == l.ClienteId);
+                var blob = $"{l.Id} {l.Tipo} {l.Copertura} {cl?.RagSoc} {cl?.Citta}".ToLowerInvariant();
+                return blob.Contains(lower);
+            });
+        }
+
+        _filtered = q.OrderBy(l => l.Pagato ? 1 : 0)
+                     .ThenBy(l => Now.GiorniAScadenza(l.DataScadenza)).ToList();
+
+        var totale = _filtered.Sum(l => l.Prezzo);
+        var nonSal = _filtered.Where(l => !l.Pagato).ToList();
+        var importoNon = nonSal.Sum(l => l.Prezzo);
+        var inSc60 = _filtered.Count(l => { var g = Now.GiorniAScadenza(l.DataScadenza); return g >= 0 && g <= 60; });
+        var scadute = _filtered.Count(l => Now.GiorniAScadenza(l.DataScadenza) < 0);
+
+        _stats = new[]
+        {
+            ("Risultati",     _filtered.Count.ToString(),  $"di {_all.Count} totali"),
+            ("Importo totale",$"€ {totale / 1000:F0}k",    "su risultati filtrati"),
+            ("Non saldato",   $"€ {importoNon / 1000:F0}k",$"{nonSal.Count} licenze"),
+            ("⚠ Critiche",    (scadute + inSc60).ToString(), $"{scadute} scadute · {inSc60} <60gg"),
+        };
+    }
+
+    private void Reset()
+    {
+        _preset = "all"; _q = ""; _statoF = "any"; _pagatoF = "any";
+        _tipoF = "any"; _scadEntro = ""; _importoMin = "";
+    }
+}

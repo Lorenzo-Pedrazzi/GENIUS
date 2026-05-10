@@ -1,0 +1,138 @@
+@inject IStoricoService Storico
+
+<Overlay Open="Open" OnClose="OnCloseInner" Size="lg"
+         Title="Storico assistenze"
+         Subtitle="@($"{Impianto?.Nome} · {_tot}h totali registrate")">
+    <Actions>
+        <Btn Kind="primary" OnClick="OpenForm">
+            <IconContent><Icon Name="plus" Size="12" /></IconContent>
+            <ChildContent>Nuovo intervento</ChildContent>
+        </Btn>
+    </Actions>
+    <ChildContent>
+        @if (_items is not null)
+        {
+            @if (_items.Count == 0)
+            {
+                <div style="padding:24px;text-align:center;color:var(--fg-3);font-size:11.5px">
+                    Nessun intervento registrato per questo impianto.
+                </div>
+            }
+            else
+            {
+                <table class="eb-tbl">
+                    <thead><tr><th>Data</th><th>Tecnico</th><th>Tipo</th><th>Titolo</th><th class="eb-tbl__num">Ore</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in _items)
+                        {
+                            <tr>
+                                <td>@a.Data.ToString("yyyy-MM-dd")</td>
+                                <td>@a.Tecnico</td>
+                                <td><Pill>@a.Tipo</Pill></td>
+                                <td>@a.Titolo</td>
+                                <td class="eb-tbl__num"><b>@a.Ore<small>h</small></b></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        }
+
+        @if (_showForm && _draft is not null)
+        {
+            <Overlay Open="true" OnClose="() => _showForm = false" Size="sm" Title="Nuovo intervento di assistenza">
+                <ChildContent>
+                    <EditForm Model="_draft" OnValidSubmit="Save">
+                        <div style="display:flex;flex-direction:column;gap:14px">
+                            <Field Label="Data">
+                                <InputDate @bind-Value="_draftDate" class="eb-input" />
+                            </Field>
+                            <Field Label="Tecnico">
+                                <InputText @bind-Value="_draft.Tecnico" class="eb-input" placeholder="M. Bianchi" />
+                            </Field>
+                            <Field Label="Tipo">
+                                <InputSelect @bind-Value="_draft.Tipo" class="eb-input">
+                                    <option>Remoto</option>
+                                    <option>On-site</option>
+                                    <option>Telefono</option>
+                                </InputSelect>
+                            </Field>
+                            <Field Label="Titolo / oggetto">
+                                <InputText @bind-Value="_draft.Titolo" class="eb-input" placeholder="Es. Sostituzione modulo IO" />
+                            </Field>
+                            <Field Label="Ore impiegate">
+                                <InputNumber @bind-Value="_draft.Ore" class="eb-input" />
+                            </Field>
+                        </div>
+                        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                            <Btn Kind="ghost" OnClick="() => _showForm = false"><ChildContent>Annulla</ChildContent></Btn>
+                            <Btn Kind="primary" Type="submit">
+                                <IconContent><Icon Name="check" Size="12" /></IconContent>
+                                <ChildContent>Registra intervento</ChildContent>
+                            </Btn>
+                        </div>
+                    </EditForm>
+                </ChildContent>
+            </Overlay>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public Impianto? Impianto { get; set; }
+
+    private List<Assistenza>? _items;
+    private int _tot;
+    private string _lastImp = "";
+
+    private bool _showForm;
+    private Assistenza? _draft;
+    private DateTime _draftDate = DateTime.Today;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Open && Impianto is not null && Impianto.Id != _lastImp)
+        {
+            await Reload();
+            _lastImp = Impianto.Id;
+        }
+    }
+
+    private async Task Reload()
+    {
+        if (Impianto is null) return;
+        _items = await Storico.AssistenzeAsync(Impianto.Id);
+        _tot = _items.Sum(a => a.Ore);
+    }
+
+    private void OpenForm()
+    {
+        _draft = new Assistenza
+        {
+            ImpiantoId = Impianto!.Id,
+            Tipo = "Remoto",
+            Tecnico = "",
+            Ore = 1,
+        };
+        _draftDate = DateTime.Today;
+        _showForm = true;
+    }
+
+    private async Task Save()
+    {
+        if (_draft is null || Impianto is null) return;
+        _draft.Data = DateOnly.FromDateTime(_draftDate);
+        _draft.ImpiantoId = Impianto.Id;
+        await Storico.RegistraAssistenzaAsync(_draft);
+        _showForm = false;
+        await Reload();
+    }
+
+    private async Task OnCloseInner()
+    {
+        _showForm = false;
+        await OnClose.InvokeAsync();
+    }
+}

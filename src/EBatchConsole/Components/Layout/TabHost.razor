@@ -1,0 +1,212 @@
+@implements IDisposable
+@inject ITabService TabSvc
+@inject IUserIdProvider UserIdProvider
+@inject NavigationManager Nav
+@inject RouteResolver Resolver
+
+@*
+   TabHost — sostituisce <main>@Body</main> per dare "tab vivi": ogni route aperto
+   istanzia il proprio componente UNA SOLA VOLTA e resta nel DOM (display:none se
+   non attivo). Cambio tab = swap CSS, niente disposizione → scroll, form, dati,
+   filtri restano intatti.
+
+   Implementazione: usiamo RenderTreeBuilder per creare i sub-componenti come
+   figli "naturali" di TabHost (no DynamicComponent, no boundary di rendermode):
+   l'event-dispatch SignalR funziona end-to-end.
+*@
+
+<div class="eb-tabhost">
+    @foreach (var ts in _states)
+    {
+        var tt = ts;
+        <div class="eb-tabhost__panel @(IsActive(tt) ? "is-active" : "")"
+             style="@(IsActive(tt) ? "" : "display:none")"
+             data-route="@tt.Route">
+            @if (tt.Match is not null)
+            {
+                <DynamicComponent @key="tt.Route"
+                                  Type="tt.Match.ComponentType"
+                                  Parameters="tt.ParamsDict" />
+            }
+            else
+            {
+                <div style="padding:40px;text-align:center;color:var(--fg-3)">
+                    <p>404 — pagina non trovata</p>
+                    <p style="font-size:11.5px">@tt.Route</p>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string CurrentRoute { get; set; } = "/";
+
+    private string? _userId;
+    private List<TabState> _states = new();
+    private string _activeRoute = "/";
+    private readonly SemaphoreSlim _syncLock = new(1, 1);
+    private string _lastSyncedRoute = "";
+
+    private record TabState(int TabId, string Route, RouteMatch? Match,
+                            Dictionary<string, object> ParamsDict);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _userId = await UserIdProvider.GetUserIdAsync();
+        Nav.LocationChanged += OnLocationChanged;
+        await SafeSync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (CurrentRoute != _lastSyncedRoute)
+            await SafeSync();
+    }
+
+    private async Task SafeSync()
+    {
+        await _syncLock.WaitAsync();
+        try { await Sync(); _lastSyncedRoute = CurrentRoute; }
+        finally { _syncLock.Release(); }
+    }
+
+    private async Task Sync()
+    {
+        if (_userId is null) return;
+        var current = NormalizeRoute(CurrentRoute);
+        if (current.StartsWith("/account", StringComparison.OrdinalIgnoreCase)) return;
+
+        await TabSvc.OpenAsync(_userId, current,
+            TitoloPerRoute(current), IconaPerRoute(current));
+        var tabs = await TabSvc.GetByOwnerAsync(_userId);
+
+        var routeSet = tabs.Select(t => t.Route).ToHashSet();
+        _states.RemoveAll(s => !routeSet.Contains(s.Route));
+
+        foreach (var t in tabs)
+        {
+            if (_states.Any(s => s.Route == t.Route)) continue;
+            // Per il routing usiamo solo il path (senza query); i parametri da query string
+            // li iniettiamo separatamente per il componente.
+            var pathOnly = StripQuery(t.Route);
+            var match = Resolver.Resolve(pathOnly);
+            var parameters = match?.Parameters.ToDictionary(p => p.Key, p => p.Value!,
+                StringComparer.OrdinalIgnoreCase) ?? new Dictionary<string, object>();
+            // Aggiunge i query parameter (es. ?imp=xxx → Imp="xxx") ai parameters del componente.
+            var qIdx = t.Route.IndexOf('?');
+            if (qIdx >= 0)
+            {
+                var qs = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(t.Route[qIdx..]);
+                foreach (var kv in qs)
+                    parameters[kv.Key] = kv.Value.ToString();
+            }
+            _states.Add(new TabState(t.Id, t.Route, match, parameters));
+        }
+
+        _states = _states
+            .OrderBy(s => tabs.FirstOrDefault(t => t.Route == s.Route)?.Ordine ?? 9999)
+            .ToList();
+
+        var activeT = tabs.FirstOrDefault(t => t.Attivo) ?? tabs.FirstOrDefault();
+        _activeRoute = activeT?.Route ?? current;
+    }
+
+    private static string StripQuery(string route)
+    {
+        var i = route.IndexOf('?');
+        return i >= 0 ? route[..i] : route;
+    }
+
+    private bool IsActive(TabState s) => s.Route == _activeRoute;
+
+    private async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        var path = NormalizeRoute(Nav.ToBaseRelativePath(Nav.Uri));
+        CurrentRoute = path;
+        await SafeSync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static string NormalizeRoute(string raw)
+    {
+        var s = raw.Trim();
+        if (!s.StartsWith("/")) s = "/" + s;
+        // Rimuovo l'eventuale frammento (#xxx) — è gestito client-side, non parte della route.
+        var idxF = s.IndexOf('#');
+        if (idxF >= 0) s = s[..idxF];
+        // Mantiene la query string: tab distinti con stessa pagina ma parametri diversi
+        // (es. /dashboard?imp=A vs /dashboard?imp=B) sono due tab separati.
+        var idxQ = s.IndexOf('?');
+        var pathPart = idxQ >= 0 ? s[..idxQ] : s;
+        var queryPart = idxQ >= 0 ? s[idxQ..] : "";
+        if (pathPart.Length > 1) pathPart = pathPart.TrimEnd('/');
+        if (string.IsNullOrEmpty(pathPart)) pathPart = "/";
+        return pathPart + queryPart;
+    }
+
+    private static string TitoloPerRoute(string r)
+    {
+        // /dashboard?imp=xxx → "Dashboard · xxx" (più tab dashboard distinti)
+        if (r.StartsWith("/dashboard?"))
+        {
+            var qs = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(r[r.IndexOf('?')..]);
+            if (qs.TryGetValue("imp", out var imp) && !string.IsNullOrEmpty(imp))
+                return $"Dash · {imp}";
+        }
+        return r switch
+        {
+            "/dashboard" => "Dashboard",
+            "/operations" => "Operations",
+            "/admin/clienti" => "Clienti",
+            "/admin/impianti" => "Impianti",
+            "/admin/licenze" => "Licenze",
+            "/admin/ordini" => "Ordini",
+            "/admin/progetti" => "Progetti",
+            "/admin/jobs" => "Jobs",
+            "/admin/contratti" => "Contratti",
+            "/admin/solleciti" => "Solleciti",
+            "/admin/variabili-sistema" => "Variabili",
+            "/planner" => "Planner",
+            "/anomalie" => "Anomalie",
+            "/log" => "Log",
+            "/utenti" => "Utenti",
+            "/note" => "Note",
+            "/cliente" => "Cliente",
+            var x when x.StartsWith("/careplan/") => $"CPP {x[10..]}",
+            var x when x.StartsWith("/impianto/") && x.EndsWith("/collaudo") => $"Collaudo {x[10..^9]}",
+            var x when x.StartsWith("/note/") => $"Nota {x[6..]}",
+            _ => r,
+        };
+    }
+
+    private static string IconaPerRoute(string r) => StripQuery(r) switch
+    {
+        "/dashboard" => "🏠",
+        "/operations" => "⚙️",
+        "/admin/clienti" => "👥",
+        "/admin/impianti" => "🏭",
+        "/admin/licenze" => "🔑",
+        "/admin/ordini" => "🧾",
+        "/admin/progetti" => "📐",
+        "/admin/jobs" => "⏱️",
+        "/admin/contratti" => "📑",
+        "/admin/solleciti" => "📨",
+        "/admin/variabili-sistema" => "🛠️",
+        "/planner" => "🎫",
+        "/anomalie" => "⚠️",
+        "/log" => "📜",
+        "/utenti" => "👤",
+        "/note" => "📒",
+        "/cliente" => "🏢",
+        var x when x.StartsWith("/careplan/") => "🛡️",
+        var x when x.StartsWith("/impianto/") && x.EndsWith("/collaudo") => "🧪",
+        var x when x.StartsWith("/note/") => "📄",
+        _ => "📄",
+    };
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

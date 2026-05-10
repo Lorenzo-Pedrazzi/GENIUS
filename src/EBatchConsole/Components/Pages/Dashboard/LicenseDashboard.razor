@@ -1,0 +1,105 @@
+@*
+  LicenseDashboard — replica dashboard.jsx::LicenseDashboard.
+*@
+@inject DateProvider Now
+
+<div class="eb-canvas__license">
+    <div class="eb-lic-hd">
+        <div class="eb-lic-hd__main">
+            <div class="eb-lic-hd__crumb">
+                <button class="eb-lic-hd__back" @onclick="OnBack">
+                    <Icon Name="chev" Size="11" /> torna ai clienti
+                </button>
+                <span style="color:var(--fg-3)">›</span>
+                <button class="eb-lic-hd__back" @onclick="OnAnag">@Cliente.RagSoc</button>
+                <span style="color:var(--fg-3)">›</span>
+                <span style="font-family:var(--mono);color:var(--fg-2)">@Licenza.Id</span>
+            </div>
+            <h1 class="eb-lic-hd__title">
+                @Licenza.Tipo
+                <Tag Kind="@(Licenza.Stato == "attiva" ? "ok" : "warn")">@Licenza.Stato</Tag>
+                <Tag Kind="@(Licenza.Pagato ? "ok" : "err")">@(Licenza.Pagato ? "pagato" : "non saldato")</Tag>
+            </h1>
+            <div class="eb-lic-hd__sub">
+                @Licenza.Copertura · @ImpCovered.Count @(ImpCovered.Count == 1 ? "impianto" : "impianti") coperti · attivata @Licenza.DataAttivazione.ToString("yyyy-MM-dd")
+            </div>
+        </div>
+        <div class="eb-lic-hd__side">
+            <div class="eb-lic-hd__cell">
+                <div class="eb-lic-hd__cell-lbl">Importo</div>
+                <div class="eb-lic-hd__cell-val">€ @Licenza.Prezzo.ToString("N0", _it)</div>
+            </div>
+            <div class="eb-lic-hd__cell">
+                <div class="eb-lic-hd__cell-lbl">Scadenza</div>
+                <div class="eb-lic-hd__cell-val">@Licenza.DataScadenza.ToString("yyyy-MM-dd")</div>
+                <div class="eb-lic-hd__cell-meta" style="@($"color:{(_g < 90 ? "var(--warn)" : "var(--fg-3)")}")">+@_g giorni</div>
+            </div>
+            <div class="eb-lic-hd__cell">
+                <div class="eb-lic-hd__cell-lbl">Seats</div>
+                <div class="eb-lic-hd__cell-val">@Licenza.Seats</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="eb-lic-modules">
+        <div class="eb-lic-modules__lbl">Moduli inclusi</div>
+        <div class="eb-lic-modules__list">
+            @foreach (var m in Licenza.Moduli)
+            {
+                <span class="eb-pill eb-pill--ok">@m</span>
+            }
+        </div>
+    </div>
+
+    <div class="eb-lic-imp__hd">
+        <h2>Impianti coperti da questa licenza</h2>
+        <div class="eb-lic-imp__stats">
+            <span><b style="color:var(--ok)">@_onlineCount</b> online</span><span>·</span>
+            <span><b>@(ImpCovered.Count - _onlineCount)</b> offline</span><span>·</span>
+            <span>@ImpCovered.Count totali</span>
+        </div>
+    </div>
+
+    <div class="eb-lic-imp__grid">
+        @foreach (var i in ImpCovered)
+        {
+            <button class="eb-lic-imp__card" @onclick="() => OnPickImpianto.InvokeAsync(i)">
+                <div class="eb-lic-imp__card-top">
+                    <div>
+                        <div class="eb-lic-imp__card-name">@i.Nome</div>
+                        <div class="eb-lic-imp__card-id">@i.Id.ToUpperInvariant() · @i.PlcTipo</div>
+                    </div>
+                    <Dot Status="@(i.Online ? "ok" : "err")" Size="10" />
+                </div>
+                <div class="eb-lic-imp__card-meta">
+                    <div><span>IP</span><b>@i.IpAddress</b></div>
+                    <div><span>EBATCH</span><b>@i.EbatchVer</b></div>
+                    <div><span>Backup</span><b>@i.UltimoBackup.ToString("yyyy-MM-dd")</b></div>
+                    <div><span>Stato</span><Tag Kind="@(i.Online ? "ok" : "err")">@(i.Online ? "connesso" : "offline")</Tag></div>
+                </div>
+                <div class="eb-lic-imp__card-foot">
+                    <span>Apri dashboard impianto</span>
+                    <Icon Name="arrow" Size="11" />
+                </div>
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Licenza Licenza { get; set; } = default!;
+    [Parameter, EditorRequired] public Cliente Cliente { get; set; } = default!;
+    [Parameter, EditorRequired] public List<Impianto> ImpCovered { get; set; } = new();
+    [Parameter] public EventCallback<Impianto> OnPickImpianto { get; set; }
+    [Parameter] public EventCallback OnAnag { get; set; }
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    private int _g, _onlineCount;
+    private static readonly System.Globalization.CultureInfo _it = new("it-IT");
+
+    protected override void OnParametersSet()
+    {
+        _g = Now.GiorniAScadenza(Licenza.DataScadenza);
+        _onlineCount = ImpCovered.Count(i => i.Online);
+    }
+}

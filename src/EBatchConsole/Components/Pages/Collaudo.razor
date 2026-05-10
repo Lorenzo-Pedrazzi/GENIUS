@@ -1,0 +1,266 @@
+@page "/impianto/{ImpiantoId}/collaudo"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "StaffInterno")]
+
+@inject ICarePlanService CarePlanSvc
+@inject IImpiantiService ImpiantiSvc
+@inject IClientiService ClientiSvc
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Nav
+
+<PageTitle>Collaudo · @ImpiantoId</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Collaudo impianto · @ImpiantoId</h1>
+                <p>
+                    Form di collaudo per il tecnico in trasferta — Allegato E del CPP.
+                    @if (_imp is not null)
+                    {
+                        <text>Impianto <b>@_imp.Nome</b>@(_cli is null ? "" : $" · cliente {_cli.RagSoc}").</text>
+                    }
+                </p>
+            </div>
+            <div class="eb-page__actions">
+                <a class="eb-filters__btn" href="/admin/impianti">← Impianti</a>
+                @if (_carePlan is not null)
+                {
+                    <a class="eb-filters__btn" href="/careplan/@ImpiantoId">CPP completo</a>
+                }
+            </div>
+        </div>
+
+        @if (_carePlan is null)
+        {
+            <div style="padding:40px;border:1px dashed var(--line);border-radius:var(--r-md);text-align:center;color:var(--fg-3)">
+                <p>Nessun Care Plan attivo per questo impianto.</p>
+                <p style="font-size:11.5px">Per iniziare un collaudo, attiva prima il Care Plan dalla pagina CPP dell'impianto.</p>
+            </div>
+        }
+        else
+        {
+            <div class="eb-stat-strip">
+                <div class="eb-stat-strip__cell">
+                    <div class="eb-stat-strip__lbl">Step completati</div>
+                    <div class="eb-stat-strip__val" style="color:var(--ok)">@_done.ToString() / @_steps.Count</div>
+                </div>
+                <div class="eb-stat-strip__cell">
+                    <div class="eb-stat-strip__lbl">Livello</div>
+                    <div class="eb-stat-strip__val">@_carePlan.Livello</div>
+                </div>
+                <div class="eb-stat-strip__cell">
+                    <div class="eb-stat-strip__lbl">Opzione</div>
+                    <div class="eb-stat-strip__val">@_carePlan.Opzione</div>
+                </div>
+                <div class="eb-stat-strip__cell">
+                    <div class="eb-stat-strip__lbl">Numero contratto</div>
+                    <div class="eb-stat-strip__val eb-mono" style="font-size:13px">@_carePlan.NumeroContratto</div>
+                </div>
+            </div>
+
+            <h2 style="margin-top:18px">E.1 — Checklist 12 step</h2>
+            <p style="font-size:11.5px;color:var(--fg-3);margin-bottom:8px">
+                Spunta ogni attività al termine. Vengono salvati data, tecnico esecutore e note.
+            </p>
+
+            <div class="eb-tbl-wrap">
+                <table class="eb-tbl">
+                    <thead><tr>
+                        <th style="width:40px">#</th>
+                        <th>Attività</th>
+                        <th>Tecnico</th>
+                        <th>Data</th>
+                        <th>Note</th>
+                        <th style="width:200px"></th>
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var s in _steps)
+                        {
+                            var ss = s;
+                            <tr style="@(s.Eseguita ? "background:rgba(0,200,80,0.04)" : "")">
+                                <td><b>@s.Ordine</b></td>
+                                <td>
+                                    @if (s.Eseguita) { <text>✅ </text> } else { <text>◯ </text> }
+                                    @s.Attivita
+                                </td>
+                                <td>@(s.Tecnico ?? "—")</td>
+                                <td>@(s.DataEsecuzione?.ToString("yyyy-MM-dd") ?? "—")</td>
+                                <td style="font-size:11.5px;color:var(--fg-3)">@(string.IsNullOrEmpty(s.Note) ? "—" : s.Note)</td>
+                                <td>
+                                    @if (!s.Eseguita)
+                                    {
+                                        <Btn Kind="primary" OnClick="@(() => OpenSpunta(ss))"><ChildContent>Completa</ChildContent></Btn>
+                                    }
+                                    else
+                                    {
+                                        <small style="color:var(--ok);font-weight:600">✓ completato</small>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 style="margin-top:24px">E.2 — Dichiarazione di attivazione</h2>
+            <p style="font-size:11.5px;color:var(--fg-3);margin-bottom:8px">
+                Compila al termine del collaudo. Salva le versioni installate, OS+build, formazione operatori e osservazioni.
+            </p>
+
+            <EditForm Model="_carePlan" OnValidSubmit="SaveDichiarazione">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                    <Field Label="Data di attivazione effettiva">
+                        <InputDate @bind-Value="_dataAttivazione" class="eb-input" />
+                    </Field>
+                    <Field Label="Tecnico responsabile attivazione">
+                        <InputText @bind-Value="_carePlan.TecnicoResponsabileAttivazione" class="eb-input" placeholder="@_currentUser" />
+                    </Field>
+                    <Field Label="Versione e-Batch attivata">
+                        <InputText @bind-Value="_carePlan.VersioneEbatchAttivata" class="eb-input" placeholder="es. e-Batch Core 3.1.0" />
+                    </Field>
+                    <Field Label="Versione SW PLC Elettrondata">
+                        <InputText @bind-Value="_carePlan.VersioneSwPlcAttivata" class="eb-input" placeholder="es. Ethernet/IP v2.4" />
+                    </Field>
+                    <Field Label="Sistema operativo">
+                        <InputText @bind-Value="_carePlan.SistemaOperativo" class="eb-input" placeholder="Windows 10/11 Pro 64-bit" />
+                    </Field>
+                    <Field Label="OS Build">
+                        <InputText @bind-Value="_carePlan.OsBuild" class="eb-input" placeholder="es. 19045.5247" />
+                    </Field>
+                    <Field Label="Operatori formati (nomi)">
+                        <InputText @bind-Value="_carePlan.FormazioneOperatoriPartecipanti" class="eb-input" />
+                    </Field>
+                    <Field Label="Osservazioni / pendenze">
+                        <InputText @bind-Value="_carePlan.OsservazioniPendenze" class="eb-input" />
+                    </Field>
+                </div>
+
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="primary" Type="submit">
+                        <IconContent><Icon Name="check" Size="12"/></IconContent>
+                        <ChildContent>Salva dichiarazione</ChildContent>
+                    </Btn>
+                </div>
+            </EditForm>
+
+            @if (_savedNotice)
+            {
+                <div style="padding:10px 14px;background:rgba(0,200,80,0.1);border:1px solid var(--ok);border-radius:var(--r-md);margin-top:12px">
+                    ✅ Salvato. La sezione viene aggiornata anche nello storico interventi.
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<Overlay Open="_showSpunta" OnClose="() => _showSpunta = false" Size="sm"
+         Title="@(_currentStep is null ? "" : $"Step {_currentStep.Ordine} — Completa")">
+    <ChildContent>
+        @if (_currentStep is not null)
+        {
+            <p><b>@_currentStep.Attivita</b></p>
+            <Field Label="Tecnico esecutore">
+                <InputText @bind-Value="_spuntaTecnico" class="eb-input" />
+            </Field>
+            <Field Label="Note (opzionale)">
+                <InputText @bind-Value="_spuntaNote" class="eb-input" />
+            </Field>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                <Btn Kind="ghost" OnClick="() => _showSpunta = false"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="ConfermaSpunta">
+                    <IconContent><Icon Name="check" Size="12"/></IconContent>
+                    <ChildContent>Marca completato</ChildContent>
+                </Btn>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    [Parameter] public string ImpiantoId { get; set; } = "";
+
+    private CarePlan? _carePlan;
+    private Impianto? _imp;
+    private Cliente? _cli;
+    private List<ChecklistAttivazioneStep> _steps = new();
+    private int _done;
+
+    private string _currentUser = "";
+
+    private bool _showSpunta;
+    private ChecklistAttivazioneStep? _currentStep;
+    private string _spuntaTecnico = "";
+    private string _spuntaNote = "";
+
+    private DateTime _dataAttivazione = DateTime.Today;
+    private bool _savedNotice;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var s = await AuthState.GetAuthenticationStateAsync();
+        var email = s.User?.Identity?.Name ?? "";
+        _currentUser = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        _imp = await ImpiantiSvc.GetAsync(ImpiantoId);
+        if (_imp is not null)
+            _cli = await ClientiSvc.GetAsync(_imp.ClienteId);
+        _carePlan = await CarePlanSvc.ByImpiantoAsync(ImpiantoId);
+        if (_carePlan is null) return;
+        _steps = (await CarePlanSvc.ChecklistAsync(_carePlan.Id))
+            .OrderBy(s => s.Ordine).ToList();
+        _done = _steps.Count(s => s.Eseguita);
+        _dataAttivazione = (_carePlan.DataAttivazioneEffettiva
+            ?? DateOnly.FromDateTime(DateTime.Today)).ToDateTime(TimeOnly.MinValue);
+    }
+
+    private void OpenSpunta(ChecklistAttivazioneStep s)
+    {
+        _currentStep = s;
+        _spuntaTecnico = string.IsNullOrEmpty(s.Tecnico) ? _currentUser : s.Tecnico!;
+        _spuntaNote = s.Note ?? "";
+        _showSpunta = true;
+    }
+
+    private async Task ConfermaSpunta()
+    {
+        if (_currentStep is null) return;
+        await CarePlanSvc.SpuntaStepAsync(_currentStep.Id,
+            string.IsNullOrWhiteSpace(_spuntaTecnico) ? _currentUser : _spuntaTecnico.Trim(),
+            string.IsNullOrWhiteSpace(_spuntaNote) ? null : _spuntaNote.Trim());
+        _showSpunta = false; _currentStep = null;
+        await Reload();
+    }
+
+    private async Task SaveDichiarazione()
+    {
+        if (_carePlan is null) return;
+        _carePlan.DataAttivazioneEffettiva = DateOnly.FromDateTime(_dataAttivazione);
+        await CarePlanSvc.UpdateAsync(_carePlan);
+
+        // Registra anche un intervento "Onboarding completato" se tutti gli step sono OK.
+        if (_done == _steps.Count && _steps.Count > 0)
+        {
+            await CarePlanSvc.RegistraInterventoAsync(new StoricoInterventoCpp
+            {
+                CarePlanId = _carePlan.Id,
+                Data = _carePlan.DataAttivazioneEffettiva ?? DateOnly.FromDateTime(DateTime.UtcNow),
+                TipoIntervento = "Onboarding CPP",
+                Tecnico = _carePlan.TecnicoResponsabileAttivazione ?? _currentUser,
+                Descrizione = "Collaudo completato — Allegato E.1 + dichiarazione E.2",
+                Esito = "Completato",
+            });
+        }
+
+        _savedNotice = true;
+        await Reload();
+        await Task.Delay(2500);
+        _savedNotice = false;
+        StateHasChanged();
+    }
+}

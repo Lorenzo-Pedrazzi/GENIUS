@@ -1,0 +1,137 @@
+@inject IStoricoService Storico
+
+<Overlay Open="Open" OnClose="OnCloseInner" Size="md"
+         Title="@($"Storico versioni · {(Kind == "plc" ? "PLC firmware" : "EBATCH")}")"
+         Subtitle="@($"{Impianto?.Nome} · {Impianto?.PlcTipo}")">
+    <Actions>
+        <Btn Kind="primary" OnClick="OpenForm">
+            <IconContent><Icon Name="plus" Size="12" /></IconContent>
+            <ChildContent>Registra release</ChildContent>
+        </Btn>
+    </Actions>
+    <ChildContent>
+        @if (_items is not null)
+        {
+            @if (_items.Count == 0)
+            {
+                <div style="padding:24px;text-align:center;color:var(--fg-3);font-size:11.5px">
+                    Nessuna versione registrata.
+                </div>
+            }
+            else
+            {
+                <table class="eb-tbl">
+                    <thead><tr><th>Versione</th><th>Data</th><th>Note</th><th></th></tr></thead>
+                    <tbody>
+                        @for (int i = 0; i < _items.Count; i++)
+                        {
+                            var it = _items[i];
+                            var current = i == 0;
+                            <tr>
+                                <td><Tag Kind="@(current ? "solid" : "mute")">@(current ? "CURRENT " : "")@it.Versione</Tag></td>
+                                <td>@it.Data.ToString("yyyy-MM-dd")</td>
+                                <td>@it.Note</td>
+                                <td>
+                                    <Btn Kind="ghost">
+                                        <IconContent><Icon Name="download" Size="12" /></IconContent>
+                                        <ChildContent>changelog</ChildContent>
+                                    </Btn>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        }
+
+        @if (_showForm && _draft is not null)
+        {
+            <Overlay Open="true" OnClose="() => _showForm = false" Size="sm" Title="Registra nuova release">
+                <ChildContent>
+                    <EditForm Model="_draft" OnValidSubmit="Save">
+                        <div style="display:flex;flex-direction:column;gap:14px">
+                            <Field Label="Versione (es. 3.6.0)">
+                                <InputText @bind-Value="_draft.Versione" class="eb-input" placeholder="3.6.0" />
+                            </Field>
+                            <Field Label="Data release">
+                                <InputDate @bind-Value="_draftDate" class="eb-input" />
+                            </Field>
+                            <Field Label="Note di rilascio">
+                                <InputText @bind-Value="_draft.Note" class="eb-input" placeholder="Hotfix sicurezza, ottimizzazione IO…" />
+                            </Field>
+                        </div>
+                        @if (!string.IsNullOrEmpty(_error))
+                        {
+                            <div class="eb-field__err" style="margin-top:8px">@_error</div>
+                        }
+                        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                            <Btn Kind="ghost" OnClick="() => _showForm = false"><ChildContent>Annulla</ChildContent></Btn>
+                            <Btn Kind="primary" Type="submit">
+                                <IconContent><Icon Name="check" Size="12" /></IconContent>
+                                <ChildContent>Registra</ChildContent>
+                            </Btn>
+                        </div>
+                    </EditForm>
+                </ChildContent>
+            </Overlay>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public string Kind { get; set; } = "plc";
+    [Parameter] public Impianto? Impianto { get; set; }
+
+    private List<VersioneRelease>? _items;
+    private string _lastImp = "", _lastKind = "";
+
+    private bool _showForm;
+    private VersioneRelease? _draft;
+    private DateTime _draftDate = DateTime.Today;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Open && Impianto is not null && (Impianto.Id != _lastImp || Kind != _lastKind))
+        {
+            _items = await Storico.VersioniAsync(Impianto.Id, Kind);
+            _lastImp = Impianto.Id; _lastKind = Kind;
+        }
+    }
+
+    private void OpenForm()
+    {
+        if (Impianto is null) return;
+        _draft = new VersioneRelease
+        {
+            ImpiantoId = Impianto.Id,
+            Kind = Kind,
+            Versione = "",
+            Data = DateOnly.FromDateTime(DateTime.Today),
+            Note = "",
+        };
+        _draftDate = DateTime.Today;
+        _error = null;
+        _showForm = true;
+    }
+
+    private async Task Save()
+    {
+        if (_draft is null || Impianto is null) return;
+        if (string.IsNullOrWhiteSpace(_draft.Versione)) { _error = "Inserisci la versione"; return; }
+        _draft.Data = DateOnly.FromDateTime(_draftDate);
+        _draft.ImpiantoId = Impianto.Id;
+        _draft.Kind = Kind;
+        await Storico.RegistraVersioneAsync(_draft);
+        _showForm = false;
+        _items = await Storico.VersioniAsync(Impianto.Id, Kind);
+    }
+
+    private async Task OnCloseInner()
+    {
+        _showForm = false;
+        await OnClose.InvokeAsync();
+    }
+}

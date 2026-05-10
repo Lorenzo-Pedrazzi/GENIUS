@@ -1,0 +1,161 @@
+﻿@page "/cliente"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Cliente")]
+@using Microsoft.AspNetCore.Identity
+
+@inject AuthenticationStateProvider AuthProvider
+@inject UserManager<ApplicationUser> UserManager
+@inject IClientiService ClientiSvc
+@inject IImpiantiService ImpiantiSvc
+@inject ILicenzeService LicenzeSvc
+@inject DateProvider Now
+
+<PageTitle>Il mio account Â· EBATCH Console</PageTitle>
+
+@if (_cliente is null)
+{
+    <div class="eb-page" style="padding:40px;color:var(--fg-3)">Caricamento dati clienteâ€¦</div>
+}
+else
+{
+    <div class="eb-page" style="padding:14px;flex:1">
+        <div class="eb-page__inner">
+            <div class="eb-page__hd">
+                <div>
+                    <h1>Benvenuto, @_cliente.RagSoc</h1>
+                    <p>Vista riservata Â· @_impianti.Count impianti Â· @_licenze.Count licenze</p>
+                </div>
+                <div class="eb-page__actions">
+                    <Tag Kind="ok">Account verificato</Tag>
+                    <Btn Kind="ghost"><IconContent><Icon Name="mail" Size="12" /></IconContent><ChildContent>Contatta supporto</ChildContent></Btn>
+                </div>
+            </div>
+
+            @if (_inScadenza.Count > 0 || _nonPagate.Count > 0)
+            {
+                <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px">
+                    @if (_inScadenza.Count > 0)
+                    {
+                        <div style="padding:14px 18px;border-radius:var(--r-md);background:var(--warn-soft);color:#92400e;display:flex;align-items:center;gap:14px;border:1px solid #fcd34d">
+                            <span style="font-size:20px">âš ï¸</span>
+                            <div style="flex:1">
+                                <div style="font-weight:700;font-size:13.5px">
+                                    @_inScadenza.Count @(_inScadenza.Count == 1 ? "licenza" : "licenze") in scadenza nei prossimi 90 giorni
+                                </div>
+                                <div style="font-size:12px;margin-top:2px;opacity:.85">
+                                    @string.Join(" Â· ", _inScadenza.Select(l => $"{l.Tipo} ({Now.GiorniAScadenza(l.DataScadenza)}g)"))
+                                </div>
+                            </div>
+                            <Btn Kind="ghost"><ChildContent>Rinnova ora</ChildContent></Btn>
+                        </div>
+                    }
+                    @if (_nonPagate.Count > 0)
+                    {
+                        <div style="padding:14px 18px;border-radius:var(--r-md);background:var(--err-soft);color:#991b1b;display:flex;align-items:center;gap:14px;border:1px solid #fca5a5">
+                            <span style="font-size:20px">ðŸ’³</span>
+                            <div style="flex:1">
+                                <div style="font-weight:700;font-size:13.5px">
+                                    @_nonPagate.Count @(_nonPagate.Count == 1 ? "pagamento in sospeso" : "pagamenti in sospeso")
+                                </div>
+                                <div style="font-size:12px;margin-top:2px;opacity:.85">
+                                    Totale dovuto: â‚¬ @_nonPagate.Sum(l => l.Prezzo).ToString("N0", _it)
+                                </div>
+                            </div>
+                            <Btn Kind="ghost"><ChildContent>Vedi fatture</ChildContent></Btn>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="eb-stat-strip">
+                <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Impianti totali</div><div class="eb-stat-strip__val">@_impianti.Count</div></div>
+                <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Online ora</div><div class="eb-stat-strip__val">@_onlineCount<small>/@_impianti.Count</small></div></div>
+                <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Licenze attive</div><div class="eb-stat-strip__val">@_licenze.Count(l => l.Stato == "attiva")</div></div>
+                <div class="eb-stat-strip__cell">
+                    <div class="eb-stat-strip__lbl">In scadenza â‰¤90g</div>
+                    <div class="eb-stat-strip__val" style="@($"color:{(_inScadenza.Count > 0 ? "var(--warn)" : "inherit")}")">@_inScadenza.Count</div>
+                </div>
+            </div>
+
+            <h2 style="margin:8px 0 12px;font-size:16px;font-weight:600">I miei impianti</h2>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:12px;margin-bottom:28px">
+                @foreach (var i in _impianti)
+                {
+                    var ll = _licenze.Count(l => l.Impianti.Contains(i.Id));
+                    var active = _selImp == i.Id;
+                    <button @onclick="@(() => _selImp = i.Id)"
+                            style="@($"text-align:left;padding:16px;cursor:pointer;background:{(active ? "var(--primary-soft)" : "var(--surface)")};border:1px solid {(active ? "var(--primary)" : "var(--line-2)")};border-radius:var(--r-md);box-shadow:var(--shadow-sm)")">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+                            <strong style="font-size:14px">@i.Nome</strong>
+                            <Dot Status="@(i.Online ? "ok" : "err")" Size="9" />
+                        </div>
+                        <div style="font-size:11.5px;color:var(--fg-3);margin-bottom:12px">@i.PlcTipo</div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap">
+                            <Tag Kind="@(i.Online ? "ok" : "err")">@(i.Online ? "online" : "offline")</Tag>
+                            <Tag Kind="mute">@ll @(ll == 1 ? "licenza" : "licenze")</Tag>
+                        </div>
+                    </button>
+                }
+            </div>
+
+            <h2 style="margin:8px 0 12px;font-size:16px;font-weight:600">Licenze attive</h2>
+            <div class="eb-tbl-wrap">
+                <table class="eb-tbl">
+                    <thead>
+                        <tr>
+                            <th>Licenza</th><th>Tipo</th><th>Copertura</th><th>Moduli</th>
+                            <th>Scadenza</th><th>Stato</th><th>Pagamento</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var l in _licenze)
+                        {
+                            var g = Now.GiorniAScadenza(l.DataScadenza);
+                            <tr>
+                                <td><b>@l.Id</b></td>
+                                <td><Pill>@l.Tipo</Pill></td>
+                                <td>@l.Copertura</td>
+                                <td style="font-size:11px">@string.Join(", ", l.Moduli)</td>
+                                <td>
+                                    @l.DataScadenza.ToString("yyyy-MM-dd")
+                                    <span style="@($"margin-left:8px;font-size:10.5px;color:{(g < 90 ? "var(--warn)" : "var(--fg-3)")};font-weight:600")">+@g g</span>
+                                </td>
+                                <td><Pill Kind="@(l.Stato == "attiva" ? "ok" : "warn")">@l.Stato</Pill></td>
+                                <td><Pill Kind="@(l.Pagato ? "ok" : "err")">@(l.Pagato ? "âœ“ pagato" : "âœ• non saldato")</Pill></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private Cliente? _cliente;
+    private List<Impianto> _impianti = new();
+    private List<Licenza> _licenze = new();
+    private List<Licenza> _inScadenza = new();
+    private List<Licenza> _nonPagate = new();
+    private int _onlineCount;
+    private string? _selImp;
+    private static readonly System.Globalization.CultureInfo _it = new("it-IT");
+
+    protected override async Task OnInitializedAsync()
+    {
+        var st = await AuthProvider.GetAuthenticationStateAsync();
+        var u = await UserManager.GetUserAsync(st.User);
+        if (u?.ClienteId is null) return;
+
+        _cliente = await ClientiSvc.GetAsync(u.ClienteId);
+        if (_cliente is null) return;
+
+        _impianti = await ImpiantiSvc.ByClienteAsync(_cliente.Id);
+        _licenze = await LicenzeSvc.ByClienteAsync(_cliente.Id);
+
+        _inScadenza = _licenze.Where(l => { var g = Now.GiorniAScadenza(l.DataScadenza); return g >= 0 && g <= 90; }).ToList();
+        _nonPagate = _licenze.Where(l => !l.Pagato).ToList();
+        _onlineCount = _impianti.Count(i => i.Online);
+        _selImp = _impianti.FirstOrDefault()?.Id;
+    }
+}

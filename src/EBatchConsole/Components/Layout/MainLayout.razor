@@ -1,0 +1,85 @@
+@inherits LayoutComponentBase
+@inject UiBus UiBus
+@inject NavigationManager Nav
+@implements IDisposable
+
+<AuthorizeView>
+    <Authorized>
+        <div class="eb-app">
+            <TopBar />
+            <TabBar />
+            <main class="eb-main">
+                @if (_useTabHost)
+                {
+                    <TabHost CurrentRoute="@_currentPath" />
+                }
+                else
+                {
+                    @Body
+                }
+            </main>
+            <AuthorizeView Roles="@string.Join(",", Ruoli.Interni)" Context="staff">
+                <TweaksHost OpenStudio="() => _showKpiStudio = true" />
+            </AuthorizeView>
+            <KpiStudioOverlay Open="_showKpiStudio" OnClose="() => _showKpiStudio = false" />
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        @Body
+    </NotAuthorized>
+</AuthorizeView>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Si è verificato un errore.
+    <a href="." class="reload">Ricarica</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    private bool _showKpiStudio;
+    private bool _useTabHost = true;
+    private string _currentPath = "/";
+
+    protected override void OnInitialized()
+    {
+        UiBus.OpenKpiStudio += OnOpenKpi;
+        Nav.LocationChanged += OnLocationChanged;
+        UpdatePath();
+    }
+
+    private void OnOpenKpi()
+    {
+        _showKpiStudio = true;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        UpdatePath();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void UpdatePath()
+    {
+        var rel = Nav.ToBaseRelativePath(Nav.Uri);
+        if (!rel.StartsWith("/")) rel = "/" + rel;
+        // Rimuovo eventuale frammento (#xxx).
+        var fIdx = rel.IndexOf('#');
+        if (fIdx >= 0) rel = rel[..fIdx];
+        // Mantiene la query string: tab dashboard distinti per ?imp=xxx.
+        var qIdx = rel.IndexOf('?');
+        var pathPart = qIdx >= 0 ? rel[..qIdx] : rel;
+        var queryPart = qIdx >= 0 ? rel[qIdx..] : "";
+        if (pathPart.Length > 1) pathPart = pathPart.TrimEnd('/');
+        if (string.IsNullOrEmpty(pathPart)) pathPart = "/";
+        _currentPath = pathPart + queryPart;
+        // Pagine Account → SSR via @Body. Tutto il resto va al TabHost (tab vivi).
+        _useTabHost = !pathPart.StartsWith("/account", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void Dispose()
+    {
+        UiBus.OpenKpiStudio -= OnOpenKpi;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

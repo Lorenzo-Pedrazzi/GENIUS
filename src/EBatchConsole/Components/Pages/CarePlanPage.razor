@@ -1,0 +1,932 @@
+﻿@page "/careplan/{ImpiantoId}"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "StaffInterno")]
+
+@inject ICarePlanService CppSvc
+@inject IImpiantiService ImpiantiSvc
+@inject IClientiService ClientiSvc
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Care Plan Â· @(_imp?.Nome ?? ImpiantoId)</PageTitle>
+
+@if (_imp is null)
+{
+    <div class="eb-page" style="padding:40px;color:var(--fg-3)">Caricamentoâ€¦</div>
+}
+else
+{
+    <div class="eb-page">
+        <div class="eb-page__inner">
+            <div class="eb-page__hd">
+                <div>
+                    <h1>Care Plan Protection Â· @_imp.Nome</h1>
+                    <p>@_cliente?.RagSoc Â· Impianto @_imp.Id.ToUpperInvariant() Â· @_imp.PlcTipo</p>
+                </div>
+                <div class="eb-page__actions">
+                    <a href="/?imp=@_imp.Id" class="eb-filters__btn">â† Dashboard impianto</a>
+                </div>
+            </div>
+
+            @if (_cpp is null)
+            {
+                <div style="padding:40px;text-align:center;border:1px dashed var(--line-2);border-radius:var(--r-md)">
+                    <h3 style="margin:0 0 8px">Nessun Care Plan attivo</h3>
+                    <p style="color:var(--fg-3);margin-bottom:18px">Attiva il Care Plan Protection per questo impianto.</p>
+                    <Btn Kind="primary" OnClick="ApriAttivazione">
+                        <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                        <ChildContent>Attiva Care Plan</ChildContent>
+                    </Btn>
+                </div>
+            }
+            else
+            {
+                @* HEADER CarePlan *@
+                <div class="eb-lic-hd">
+                    <div class="eb-lic-hd__main">
+                        <div class="eb-lic-hd__crumb">
+                            <span style="font-family:var(--mono);color:var(--fg-2)">@_cpp.NumeroContratto</span>
+                            <span style="color:var(--fg-3)">Â·</span>
+                            <span>Cluster <b>@_cpp.Cluster</b></span>
+                            <span style="color:var(--fg-3)">Â·</span>
+                            <span><b>@_cpp.NumPuntiCarico</b> pdC</span>
+                        </div>
+                        <h1 class="eb-lic-hd__title">
+                            CPP @_cpp.Livello / Opzione @_cpp.Opzione
+                            <Tag Kind="@(_cpp.Stato == "attivo" ? "ok" : "warn")">@_cpp.Stato</Tag>
+                            @if (_slaSospeso)
+                            {
+                                <Tag Kind="err">SLA SOSPESI</Tag>
+                            }
+                        </h1>
+                        <div class="eb-lic-hd__sub">
+                            SLA <b>@_cpp.SlaOre h</b> Â· @_cpp.OrarioCopertura Â· Backup <b>@_cpp.FrequenzaBackup</b> Â·
+                            Decorrenza <b>@_cpp.Decorrenza.ToString("yyyy-MM-dd")</b> Â·
+                            Scadenza <b>@_cpp.Scadenza.ToString("yyyy-MM-dd")</b> Â·
+                            Foro <b>@_cpp.ForoCompetente</b>
+                        </div>
+                    </div>
+                    <div class="eb-lic-hd__side">
+                        <div class="eb-lic-hd__cell">
+                            <div class="eb-lic-hd__cell-lbl">Canone annuo</div>
+                            <div class="eb-lic-hd__cell-val">â‚¬ @_cpp.CanoneAnnuo.ToString("N2", _it)</div>
+                            <div class="eb-lic-hd__cell-meta">listino A: â‚¬ @_cpp.CanoneListinoOpzA.ToString("N2", _it)</div>
+                        </div>
+                        <div class="eb-lic-hd__cell">
+                            <div class="eb-lic-hd__cell-lbl">e-Batch Core</div>
+                            <div class="eb-lic-hd__cell-val">â‚¬ @_cpp.PrezzoNettoCore.ToString("N2", _it)</div>
+                            <div class="eb-lic-hd__cell-meta">una tantum Â· sconto @_cpp.ScontoPercCore%</div>
+                        </div>
+                        <div class="eb-lic-hd__cell">
+                            <div class="eb-lic-hd__cell-lbl">Manut. semestrale</div>
+                            <div class="eb-lic-hd__cell-val">@(_cpp.ProssimaManutenzioneSemestrale?.ToString("yyyy-MM-dd") ?? "â€”")</div>
+                        </div>
+                        <div class="eb-lic-hd__cell">
+                            <div class="eb-lic-hd__cell-lbl">Check-up</div>
+                            <div class="eb-lic-hd__cell-val">@(_cpp.ProssimoCheckUpAnnuale?.ToString("yyyy-MM-dd") ?? "â€”")</div>
+                        </div>
+                    </div>
+                </div>
+
+                @* Tabbed sections *@
+                <div class="eb-filters" style="flex-wrap:wrap;gap:6px">
+                    @foreach (var s in _sezioni)
+                    {
+                        var ss = s;
+                        <button class="@($"eb-filters__btn{(_section == ss ? " is-active" : "")}")"
+                                @onclick="@(() => _section = ss)">@s</button>
+                    }
+                    <Btn Kind="ghost" OnClick="ApriEdit">
+                        <IconContent><Icon Name="check" Size="12" /></IconContent>
+                        <ChildContent>Modifica configurazione</ChildContent>
+                    </Btn>
+                </div>
+
+                @* === Sezione: Riepilogo economico (Articolo 7) === *@
+                @if (_section == "Riepilogo economico")
+                {
+                    <h3>Articolo 7 â€” Riepilogo economico</h3>
+                    <div class="eb-tbl-wrap" style="max-width:880px">
+                        <table class="eb-tbl">
+                            <thead><tr><th>Voce</th><th class="eb-tbl__num">Importo netto</th><th>Pagamento</th><th>Note</th></tr></thead>
+                            <tbody>
+                                <tr>
+                                    <td><b>e-Batch Core â€” @_cpp.NumPuntiCarico pdC â€” Cluster @_cpp.Cluster</b></td>
+                                    <td class="eb-tbl__num">â‚¬ @_cpp.PrezzoNettoCore.ToString("N2", _it)</td>
+                                    <td>@_cpp.ModalitaPagamentoCore</td>
+                                    <td>Una tantum Â· listino â‚¬@_cpp.PrezzoListinoCore.ToString("N0") sconto âˆ’@_cpp.ScontoPercCore%</td>
+                                </tr>
+                                <tr>
+                                    <td><b>Care Plan Protection â€” Livello @_cpp.Livello â€” Opzione @_cpp.Opzione</b></td>
+                                    <td class="eb-tbl__num">â‚¬ @_cpp.CanoneAnnuo.ToString("N2", _it)</td>
+                                    <td>@_cpp.ModalitaPagamentoCpp</td>
+                                    <td>Canone ricorrente Â· sconto âˆ’@_cpp.ScontoPercCpp% su listino @if (_cpp.RiduzioneCanonePercOpzione > 0) { <text>Â· riduzione opzione âˆ’@_cpp.RiduzioneCanonePercOpzione%</text>}</td>
+                                </tr>
+                                <tr style="background:var(--surface-2)">
+                                    <td><b>TOTALE ANNO 1</b></td>
+                                    <td class="eb-tbl__num"><b>â‚¬ @((_cpp.PrezzoNettoCore + _cpp.CanoneAnnuo).ToString("N2", _it))</b></td>
+                                    <td></td>
+                                    <td>EB una tantum + CPP anno 1</td>
+                                </tr>
+                                <tr>
+                                    <td>CPP dal 2Â° anno in poi</td>
+                                    <td class="eb-tbl__num">â‚¬ @_cpp.CanoneAnnuo.ToString("N2", _it) / anno</td>
+                                    <td>@_cpp.ModalitaPagamentoCpp</td>
+                                    <td>Rinnovo automatico salvo disdetta @_cpp.GiorniPreavvisoDisdetta gg prima scadenza Â· variazione canone @_cpp.GiorniPreavvisoVariazioneCanone gg preavviso</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="margin-top:14px;padding:12px 14px;background:var(--warn-soft);color:#92400e;border:1px solid #fcd34d;border-radius:var(--r-md);font-size:11.5px">
+                        <b>Articolo 11 â€” Limite responsabilitÃ :</b> la responsabilitÃ  massima di Elettrondata Ã¨
+                        limitata al valore del canone annuo sottoscritto = <b>â‚¬ @_cpp.CanoneAnnuo.ToString("N2", _it)</b>.
+                    </div>
+                }
+
+                @* === Sezione: Servizi inclusi (Articolo 5) === *@
+                @if (_section == "Servizi inclusi")
+                {
+                    <h3>Articolo 5 â€” Servizi inclusi nel livello @_cpp.Livello</h3>
+                    <div class="eb-tbl-wrap"><table class="eb-tbl">
+                        <thead><tr><th>Servizio</th><th>Descrizione per il livello</th><th>Incluso</th></tr></thead>
+                        <tbody>
+                        @foreach (var s in _servizi)
+                        {
+                            <tr>
+                                <td><b>@s.Etichetta</b></td>
+                                <td>@s.DescrizionePerLivello</td>
+                                <td><Pill Kind="@(s.Incluso ? "ok" : "mute")">@(s.Incluso ? "âœ“" : "â€”")</Pill></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+                }
+
+                @* === Sezione: ResponsabilitÃ  per opzione (Articolo 6.1) === *@
+                @if (_section == "ResponsabilitÃ  opzioni")
+                {
+                    <h3>Articolo 6.1 â€” Riepilogo responsabilitÃ  per opzione</h3>
+                    <div class="eb-tbl-wrap"><table class="eb-tbl">
+                        <thead><tr><th>AttivitÃ </th><th>Opzione A</th><th>Opzione B</th><th>Opzione C</th></tr></thead>
+                        <tbody>
+                        @foreach (var r in _responsabilita)
+                        {
+                            <tr>
+                                <td><b>@r.EtichettaAttivita</b></td>
+                                <td>@r.ResponsabileOpzA</td>
+                                <td>@r.ResponsabileOpzB</td>
+                                <td>@r.ResponsabileOpzC</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+                }
+
+                @* === Sezione: Allegato A (anagrafica + hardware + baseline) === *@
+                @if (_section == "Allegato A â€” Scheda tecnica")
+                {
+                    <h3>Allegato A.1 â€” Anagrafica impianto + Referente tecnico</h3>
+                    <div class="eb-anag" style="max-width:900px;margin-bottom:24px">
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Ragione sociale Cliente</div><div class="eb-anag__val">@_cliente?.RagSoc</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Indirizzo impianto</div><div class="eb-anag__val">@_cliente?.Citta @(string.IsNullOrEmpty(_cliente?.Provincia) ? "" : $"({_cliente.Provincia})")</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Referente tecnico</div><div class="eb-anag__val">@(_referente?.Nome ?? "â€”")</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Telefono referente</div><div class="eb-anag__val">@(_referente?.Telefono ?? "â€”")</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Email referente</div><div class="eb-anag__val">@(_referente?.Email ?? "â€”")</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Data attivazione CPP</div><div class="eb-anag__val">@(_cpp.DataAttivazioneEffettiva?.ToString("yyyy-MM-dd") ?? "â€”")</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Versione e-Batch</div><div class="eb-anag__val">@_cpp.VersioneEbatchAttivata</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Versione SW PLC</div><div class="eb-anag__val">@_cpp.VersioneSwPlcAttivata</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Sistema operativo</div><div class="eb-anag__val">@_cpp.SistemaOperativo @(string.IsNullOrEmpty(_cpp.OsBuild) ? "" : $" â€” Build {_cpp.OsBuild}")</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Sistema precedente</div><div class="eb-anag__val">@(_cpp.SistemaPrecedente ?? "â€”")</div></div>
+                    </div>
+
+                    <Btn Kind="ghost" OnClick="ApriReferente"><ChildContent>Modifica referente</ChildContent></Btn>
+
+                    <h3 style="margin-top:24px">Allegato A.2 â€” Configurazione hardware</h3>
+                    @if (_hardware is not null)
+                    {
+                        <div class="eb-anag" style="max-width:900px">
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">PLC</div><div class="eb-anag__val">@_hardware.PlcModello @(string.IsNullOrEmpty(_hardware.PlcFirmware) ? "" : $"â€” FW {_hardware.PlcFirmware}")</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Bilance</div><div class="eb-anag__val">@_hardware.BilanceInerti inerti, @_hardware.BilanceCemento cemento, @_hardware.BilanceAcqua acqua</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Sonde umiditÃ </div><div class="eb-anag__val">@(_hardware.SondeUmidita ? "Presenti" : "Non presenti")</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Celle di carico</div><div class="eb-anag__val">@_hardware.NumCelleCarico celle (ultima taratura: @(_hardware.UltimaTaratura?.ToString("yyyy-MM-dd") ?? "â€”"))</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">PC host e-Batch</div><div class="eb-anag__val">@_hardware.PcHostMarcaModello â€” CPU @_hardware.PcCpu / RAM @_hardware.PcRam / HD @_hardware.PcHd</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Connessione di rete</div><div class="eb-anag__val">PLC @_hardware.IpPlcLocale Â· PC @_hardware.IpPcHostLocale Â· Switch @_hardware.SwitchRouter</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Accesso remoto</div><div class="eb-anag__val">@_hardware.AccessoRemotoTipo</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">NAS backup (Opz B)</div><div class="eb-anag__val">@(string.IsNullOrEmpty(_hardware.NasIp) ? "Non configurato" : $"{_hardware.NasIp} Â· {_hardware.NasCapacita}")</div></div>
+                        </div>
+                    }
+
+                    <h3 style="margin-top:24px">Allegato A.3 â€” Baseline parametri pesatura</h3>
+                    <div class="eb-tbl-wrap"><table class="eb-tbl">
+                        <thead><tr><th>Materiale</th><th class="eb-tbl__num">Volo (ms)</th><th class="eb-tbl__num">Tolleranza (kg)</th><th class="eb-tbl__num">Spillamento (kg)</th><th class="eb-tbl__num">Setpoint rallent.</th><th>Note</th><th>Rilevato</th></tr></thead>
+                        <tbody>
+                        @foreach (var b in _baseline)
+                        {
+                            <tr>
+                                <td><b>@b.Materiale</b></td>
+                                <td class="eb-tbl__num">@b.VoloMs</td>
+                                <td class="eb-tbl__num">@b.TolleranzaKg</td>
+                                <td class="eb-tbl__num">@b.SpillamentoKg</td>
+                                <td class="eb-tbl__num">@b.SetpointRallentamento</td>
+                                <td>@b.Note</td>
+                                <td>@b.RilevatoIl.ToString("yyyy-MM-dd")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+
+                    <h3 style="margin-top:24px">Allegato A.4 â€” Storico interventi</h3>
+                    <div class="eb-page__actions" style="margin-bottom:12px">
+                        <Btn Kind="primary" OnClick="ApriIntervento">
+                            <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                            <ChildContent>Registra intervento</ChildContent>
+                        </Btn>
+                    </div>
+                    <div class="eb-tbl-wrap"><table class="eb-tbl">
+                        <thead><tr><th>Data</th><th>Tipo</th><th>Tecnico</th><th>Descrizione</th><th>Esito</th><th class="eb-tbl__num">Ore</th></tr></thead>
+                        <tbody>
+                        @foreach (var s in _storico)
+                        {
+                            <tr>
+                                <td>@s.Data.ToString("yyyy-MM-dd")</td>
+                                <td><Pill>@s.TipoIntervento</Pill></td>
+                                <td>@s.Tecnico</td>
+                                <td>@s.Descrizione</td>
+                                <td><Pill Kind="@(s.Esito == "Completato" ? "ok" : "warn")">@s.Esito</Pill></td>
+                                <td class="eb-tbl__num">@(s.OreImpiegate?.ToString("N1") ?? "â€”")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+                }
+
+                @* === Sezione: Allegato B â€” KPI semestrali === *@
+                @if (_section == "Allegato B â€” KPI semestrali")
+                {
+                    <h3>Allegato B â€” KPI Report Semestrale</h3>
+                    <div class="eb-page__actions" style="margin-bottom:12px;gap:8px">
+                        <Btn Kind="ghost" OnClick="@(() => RigeneraKpi(2026, 1))">
+                            <IconContent><Icon Name="dash" Size="12" /></IconContent>
+                            <ChildContent>Rigenera KPI 2026/S1</ChildContent>
+                        </Btn>
+                        <Btn Kind="ghost" OnClick="@(() => RigeneraKpi(2026, 2))">
+                            <IconContent><Icon Name="dash" Size="12" /></IconContent>
+                            <ChildContent>Rigenera KPI 2026/S2</ChildContent>
+                        </Btn>
+                    </div>
+                    <div class="eb-tbl-wrap"><table class="eb-tbl">
+                        <thead><tr><th>Periodo</th><th>Categoria</th><th>KPI</th><th>Descrizione</th><th>Fonte</th><th class="eb-tbl__num">Valore</th><th class="eb-tbl__num">Baseline</th><th>Esito</th><th>Alert</th></tr></thead>
+                        <tbody>
+                        @foreach (var k in _kpi)
+                        {
+                            <tr>
+                                <td><b>@k.Anno Â· S@(k.Semestre)</b></td>
+                                <td><Pill>@k.Categoria</Pill></td>
+                                <td><b>@k.Nome</b><div style="font-size:9.5px;color:var(--fg-3)">@k.Codice@(string.IsNullOrEmpty(k.OpzioneApplicabile) ? "" : $" Â· Opz {k.OpzioneApplicabile}")</div></td>
+                                <td style="font-size:11px">@k.Descrizione</td>
+                                <td style="font-size:10.5px;color:var(--fg-3)">@k.FonteDati</td>
+                                <td class="eb-tbl__num">@(k.Valore?.ToString("N2") ?? "â€”")</td>
+                                <td class="eb-tbl__num">@(k.Baseline?.ToString("N2") ?? "â€”")</td>
+                                <td><Pill Kind="@(k.Esito == "OK" ? "ok" : k.Esito == "Attenzione" ? "warn" : "err")">@k.Esito</Pill></td>
+                                <td style="font-size:10.5px;color:var(--fg-3)">@k.AlertSe</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+                }
+
+                @* === Sezione: Report semestrale === *@
+                @if (_section == "Report semestrale")
+                {
+                    <h3>Allegato B.5 â€” Report semestrale</h3>
+                    <div class="eb-page__actions" style="margin-bottom:12px">
+                        <Btn Kind="primary" OnClick="@(() => GeneraReport(2026, 1))">
+                            <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                            <ChildContent>Genera report 2026/S1</ChildContent>
+                        </Btn>
+                        <Btn Kind="primary" OnClick="@(() => GeneraReport(2026, 2))">
+                            <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                            <ChildContent>Genera report 2026/S2</ChildContent>
+                        </Btn>
+                    </div>
+                    <div class="eb-tbl-wrap"><table class="eb-tbl">
+                        <thead><tr><th>Periodo</th><th>Generato</th><th>Responsabile</th><th>Stato</th><th>Commento</th></tr></thead>
+                        <tbody>
+                        @foreach (var r in _report)
+                        {
+                            <tr>
+                                <td><b>@r.Anno Â· S@(r.Semestre)</b></td>
+                                <td>@r.DataGenerazione.ToString("yyyy-MM-dd")</td>
+                                <td>@r.ResponsabileReportistica</td>
+                                <td>
+                                    <Pill Kind="@(r.SemaforoStato switch { "verde" => "ok", "giallo" => "warn", _ => "err" })">@r.SemaforoStato</Pill>
+                                </td>
+                                <td style="font-size:11px">@r.CommentoStato</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+                }
+
+                @* === Sezione: Allegato C â€” Accesso remoto === *@
+                @if (_section == "Allegato C â€” Accesso remoto")
+                {
+                    <h3>Allegato C â€” Configurazione accesso remoto</h3>
+                    @if (_accesso is not null)
+                    {
+                        <div class="eb-anag" style="max-width:900px">
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Strumento</div><div class="eb-anag__val">@_accesso.Strumento</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">ID / Indirizzo</div><div class="eb-anag__val">@_accesso.IdIndirizzo</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Porta PLC Ethernet/IP</div><div class="eb-anag__val">@_accesso.PortaPlcEthernetIp</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">IP PLC locale</div><div class="eb-anag__val">@_accesso.IpPlcLocale</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">IP PC host</div><div class="eb-anag__val">@_accesso.IpPcHostLocale</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">IP NAS backup (Opz B)</div><div class="eb-anag__val">@(_accesso.IpNasBackup ?? "â€”")</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Credenziali</div><div class="eb-anag__val">@_accesso.CredenzialiCustodite</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Data config iniziale</div><div class="eb-anag__val">@(_accesso.DataConfigIniziale?.ToString("yyyy-MM-dd") ?? "â€”")</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Verificato da</div><div class="eb-anag__val">@_accesso.TecnicoVerifica @(_accesso.DataVerifica is null ? "" : $"il {_accesso.DataVerifica.Value:yyyy-MM-dd HH:mm}")</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">SLA sospesi</div><div class="eb-anag__val">@if (_accesso.Sospeso) {<text><Tag Kind="err">SOSPESI</Tag> @_accesso.MotivoSospensione</text>} else {<Tag Kind="ok">attivi</Tag>}</div></div>
+                        </div>
+                        <div class="eb-page__actions" style="margin-top:12px;gap:8px">
+                            @if (_accesso.Sospeso)
+                            {
+                                <Btn Kind="primary" OnClick="RipristinaSla"><ChildContent>Ripristina SLA</ChildContent></Btn>
+                            }
+                            else
+                            {
+                                <Btn Kind="ghost" OnClick="ApriSospensione"><ChildContent>Sospendi SLA</ChildContent></Btn>
+                            }
+                        </div>
+                    }
+
+                    <h3 style="margin-top:24px">Log sessioni accesso remoto</h3>
+                    <div class="eb-page__actions" style="margin-bottom:12px">
+                        <Btn Kind="primary" OnClick="ApriSessione">
+                            <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                            <ChildContent>Registra sessione</ChildContent>
+                        </Btn>
+                    </div>
+                    <div class="eb-tbl-wrap"><table class="eb-tbl">
+                        <thead><tr><th>Inizio</th><th>Fine</th><th>Tecnico</th><th>Strumento</th><th>AttivitÃ  svolta</th><th>IP remoto</th></tr></thead>
+                        <tbody>
+                        @foreach (var l in _logRemoto)
+                        {
+                            <tr>
+                                <td>@l.Inizio.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>@(l.Fine?.ToString("HH:mm") ?? "â€”")</td>
+                                <td>@l.Tecnico</td>
+                                <td><Pill>@l.Strumento</Pill></td>
+                                <td>@l.AttivitaSvolta</td>
+                                <td class="eb-mono">@l.IpRemoto</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+                }
+
+                @* === Sezione: Allegato D â€” Backup autonomo (Opz B/C) === *@
+                @if (_section == "Allegato D â€” Backup autonomo")
+                {
+                    <h3>Allegato D â€” Protocollo Backup Autonomo (Opzioni B/C)</h3>
+                    @if (_cpp.Opzione == "A")
+                    {
+                        <div style="padding:14px;background:var(--surface-2);border-radius:var(--r-md);font-size:11.5px">
+                            Opzione A â€” il backup Ã¨ eseguito e verificato da Elettrondata. Allegato D non applicabile.
+                        </div>
+                    }
+                    else if (_protocollo is not null)
+                    {
+                        <div class="eb-anag" style="max-width:900px">
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Frequenza minima</div><div class="eb-anag__val">@_protocollo.FrequenzaMinima</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Numero copie</div><div class="eb-anag__val">@_protocollo.CopieDaConservare</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Supporto destinazione</div><div class="eb-anag__val">@_protocollo.SupportoDestinazione</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Posizione conservazione</div><div class="eb-anag__val">@_protocollo.PosizioneConservazione</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Email comunicazione esito</div><div class="eb-anag__val">@_protocollo.EmailComunicazioneEsito</div></div>
+                            <div class="eb-anag__row"><div class="eb-anag__lbl">Protocollo accettato</div><div class="eb-anag__val">@(_protocollo.ProtocolloAccettato ? $"SÃ¬ il {_protocollo.DataAccettazione}" : "No")</div></div>
+                        </div>
+
+                        <h3 style="margin-top:24px">Registro backup autonomo</h3>
+                        <div class="eb-page__actions" style="margin-bottom:12px">
+                            <Btn Kind="primary" OnClick="ApriRegistroBackup">
+                                <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                                <ChildContent>Registra backup</ChildContent>
+                            </Btn>
+                        </div>
+                        <div class="eb-tbl-wrap"><table class="eb-tbl">
+                            <thead><tr><th>Data</th><th>File</th><th>Eseguito</th><th>Dimensione</th><th>IntegritÃ </th><th>Comunicato</th><th>Anomalie</th></tr></thead>
+                            <tbody>
+                            @foreach (var r in _registroBackup)
+                            {
+                                <tr>
+                                    <td>@r.DataEsecuzione.ToString("yyyy-MM-dd")</td>
+                                    <td class="eb-mono">@r.NomeFile</td>
+                                    <td><Pill Kind="@(r.Eseguito ? "ok" : "err")">@(r.Eseguito ? "SÃ¬" : "No")</Pill></td>
+                                    <td>@r.DimensioneFile</td>
+                                    <td><Pill Kind="@(r.IntegritaVerificata ? "ok" : "warn")">@(r.IntegritaVerificata ? "OK" : "â€”")</Pill></td>
+                                    <td><Pill Kind="@(r.ComunicatoAElettrondata ? "ok" : "mute")">@(r.ComunicatoAElettrondata ? "SÃ¬" : "No")</Pill></td>
+                                    <td>@(r.AnomalieRiscontrate ?? "")</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table></div>
+                    }
+                }
+
+                @* === Sezione: Allegato E â€” Checklist attivazione === *@
+                @if (_section == "Allegato E â€” Attivazione")
+                {
+                    <h3>Allegato E.1 â€” Checklist Attivazione (12 step)</h3>
+                    <div class="eb-tbl-wrap"><table class="eb-tbl">
+                        <thead><tr><th>#</th><th>AttivitÃ </th><th>Eseguita</th><th>Data</th><th>Tecnico</th><th>Note</th><th></th></tr></thead>
+                        <tbody>
+                        @foreach (var s in _checklist)
+                        {
+                            var ss = s;
+                            <tr>
+                                <td><b>@s.Ordine</b></td>
+                                <td>@s.Attivita</td>
+                                <td><Pill Kind="@(s.Eseguita ? "ok" : "warn")">@(s.Eseguita ? "SÃ¬" : "No")</Pill></td>
+                                <td>@(s.DataEsecuzione?.ToString("yyyy-MM-dd") ?? "â€”")</td>
+                                <td>@s.Tecnico</td>
+                                <td style="font-size:11px;color:var(--fg-3)">@s.Note</td>
+                                <td>
+                                    @if (!s.Eseguita)
+                                    {
+                                        <Btn Kind="ghost" OnClick="@(() => SpuntaStep(ss.Id))"><ChildContent>Spunta</ChildContent></Btn>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+
+                    <h3 style="margin-top:24px">Allegato E.2 â€” Dichiarazione di Attivazione</h3>
+                    <div class="eb-anag" style="max-width:900px">
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Data attivazione effettiva</div><div class="eb-anag__val">@(_cpp.DataAttivazioneEffettiva?.ToString("yyyy-MM-dd") ?? "â€”")</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Versione e-Batch attivata</div><div class="eb-anag__val">@_cpp.VersioneEbatchAttivata</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Versione SW PLC attivata</div><div class="eb-anag__val">@_cpp.VersioneSwPlcAttivata</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Sistema operativo</div><div class="eb-anag__val">@_cpp.SistemaOperativo @(string.IsNullOrEmpty(_cpp.OsBuild) ? "" : $"Build {_cpp.OsBuild}")</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Livello CPP attivato</div><div class="eb-anag__val">@_cpp.Livello</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Opzione attivata</div><div class="eb-anag__val">@_cpp.Opzione</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Canone CPP annuo concordato</div><div class="eb-anag__val">â‚¬ @_cpp.CanoneAnnuo.ToString("N2", _it)</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Tecnico responsabile</div><div class="eb-anag__val">@_cpp.TecnicoResponsabileAttivazione</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Formazione operatori</div><div class="eb-anag__val">@_cpp.FormazioneOperatoriPartecipanti</div></div>
+                        <div class="eb-anag__row"><div class="eb-anag__lbl">Osservazioni / pendenze</div><div class="eb-anag__val">@_cpp.OsservazioniPendenze</div></div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+}
+
+@* === Modali (attiva, modifica, intervento, sospensione, sessione remoto, registra backup) === *@
+
+<Overlay Open="_showForm" OnClose="() => _showForm = false" Size="lg" Title="@(_cpp is null ? "Attiva Care Plan" : "Modifica Care Plan")">
+    <ChildContent>
+        @if (_draft is not null)
+        {
+            <EditForm Model="_draft" OnValidSubmit="SaveCpp">
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+                    <Field Label="Numero contratto"><InputText @bind-Value="_draft.NumeroContratto" class="eb-input" /></Field>
+                    <Field Label="Cluster">
+                        <InputSelect @bind-Value="_draft.Cluster" class="eb-input">
+                            <option>Micro</option><option>Small</option><option>Medium</option><option>Large</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="N. punti di carico"><InputNumber @bind-Value="_draft.NumPuntiCarico" class="eb-input" /></Field>
+                    <Field Label="Livello">
+                        <InputSelect @bind-Value="_draft.Livello" class="eb-input">
+                            <option>Essential</option><option>Professional</option><option>Enterprise</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Opzione">
+                        <InputSelect @bind-Value="_draft.Opzione" class="eb-input">
+                            <option value="A">A â€” Servizio Completo</option>
+                            <option value="B">B â€” Backup Autonomo</option>
+                            <option value="C">C â€” Autonomia Estesa</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Riduzione % opzione"><InputNumber @bind-Value="_draft.RiduzioneCanonePercOpzione" class="eb-input" /></Field>
+                    <Field Label="Prezzo listino e-Batch Core"><InputNumber @bind-Value="_draft.PrezzoListinoCore" class="eb-input" /></Field>
+                    <Field Label="Sconto % e-Batch Core"><InputNumber @bind-Value="_draft.ScontoPercCore" class="eb-input" /></Field>
+                    <Field Label="Prezzo netto e-Batch Core"><InputNumber @bind-Value="_draft.PrezzoNettoCore" class="eb-input" /></Field>
+                    <Field Label="Canone listino Opz A"><InputNumber @bind-Value="_draft.CanoneListinoOpzA" class="eb-input" /></Field>
+                    <Field Label="Sconto % CPP"><InputNumber @bind-Value="_draft.ScontoPercCpp" class="eb-input" /></Field>
+                    <Field Label="Canone netto annuo"><InputNumber @bind-Value="_draft.CanoneAnnuo" class="eb-input" /></Field>
+                    <Field Label="Decorrenza"><InputDate @bind-Value="_draftDec" class="eb-input" /></Field>
+                    <Field Label="Scadenza"><InputDate @bind-Value="_draftSca" class="eb-input" /></Field>
+                    <Field Label="Foro competente"><InputText @bind-Value="_draft.ForoCompetente" class="eb-input" /></Field>
+                    <Field Label="Sistema precedente"><InputText @bind-Value="_draft.SistemaPrecedente" class="eb-input" /></Field>
+                    <Field Label="Versione e-Batch"><InputText @bind-Value="_draft.VersioneEbatchAttivata" class="eb-input" /></Field>
+                    <Field Label="Versione SW PLC"><InputText @bind-Value="_draft.VersioneSwPlcAttivata" class="eb-input" /></Field>
+                    <Field Label="Sistema operativo"><InputText @bind-Value="_draft.SistemaOperativo" class="eb-input" /></Field>
+                    <Field Label="OS Build"><InputText @bind-Value="_draft.OsBuild" class="eb-input" /></Field>
+                    <Field Label="Tecnico responsabile attivazione"><InputText @bind-Value="_draft.TecnicoResponsabileAttivazione" class="eb-input" /></Field>
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="() => _showForm = false"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit"><IconContent><Icon Name="check" Size="12" /></IconContent><ChildContent>Salva</ChildContent></Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showIntervento" OnClose="() => _showIntervento = false" Size="sm" Title="Registra intervento CPP">
+    <ChildContent>
+        @if (_intervento is not null)
+        {
+            <EditForm Model="_intervento" OnValidSubmit="SaveIntervento">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                    <Field Label="Data"><InputDate @bind-Value="_interventoData" class="eb-input" /></Field>
+                    <Field Label="Tipo">
+                        <InputSelect @bind-Value="_intervento.TipoIntervento" class="eb-input">
+                            <option value="manutenzione_semestrale">Manutenzione semestrale</option>
+                            <option value="check_up_annuale">Check-up annuale</option>
+                            <option value="intervento_in_loco">Intervento in loco</option>
+                            <option value="report_kpi">Report KPI</option>
+                            <option value="altro">Altro</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Tecnico"><InputText @bind-Value="_intervento.Tecnico" class="eb-input" /></Field>
+                    <Field Label="Descrizione"><InputText @bind-Value="_intervento.Descrizione" class="eb-input" /></Field>
+                    <Field Label="Ore"><InputNumber @bind-Value="_intervento.OreImpiegate" class="eb-input" /></Field>
+                    <Field Label="Esito">
+                        <InputSelect @bind-Value="_intervento.Esito" class="eb-input">
+                            <option>Completato</option><option>Parziale</option>
+                            <option>Annullato</option><option>Da_riprogrammare</option>
+                        </InputSelect>
+                    </Field>
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="() => _showIntervento = false"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit"><IconContent><Icon Name="check" Size="12" /></IconContent><ChildContent>Registra</ChildContent></Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showSospensione" OnClose="() => _showSospensione = false" Size="sm" Title="Sospendi SLA">
+    <ChildContent>
+        <p>Sospendi gli SLA per indisponibilitÃ  accesso remoto (Allegato C).</p>
+        <Field Label="Motivo sospensione"><InputText @bind-Value="_motivoSospensione" class="eb-input" /></Field>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+            <Btn Kind="ghost" OnClick="() => _showSospensione = false"><ChildContent>Annulla</ChildContent></Btn>
+            <Btn Kind="primary" OnClick="ConfirmSospensione"><IconContent><Icon Name="check" Size="12" /></IconContent><ChildContent>Sospendi</ChildContent></Btn>
+        </div>
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showSessione" OnClose="() => _showSessione = false" Size="sm" Title="Registra sessione accesso remoto">
+    <ChildContent>
+        @if (_sessione is not null)
+        {
+            <EditForm Model="_sessione" OnValidSubmit="SaveSessione">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                    <Field Label="Inizio"><input type="datetime-local" class="eb-input" value="@(_sessione.Inizio.ToString("yyyy-MM-ddTHH:mm"))" @oninput="e => _sessione.Inizio = DateTime.Parse(e.Value!.ToString()!)" /></Field>
+                    <Field Label="Fine"><input type="datetime-local" class="eb-input" value="@(_sessione.Fine?.ToString("yyyy-MM-ddTHH:mm") ?? "")" @oninput="e => _sessione.Fine = string.IsNullOrEmpty(e.Value?.ToString()) ? null : DateTime.Parse(e.Value!.ToString()!)" /></Field>
+                    <Field Label="Tecnico"><InputText @bind-Value="_sessione.Tecnico" class="eb-input" /></Field>
+                    <Field Label="Strumento">
+                        <InputSelect @bind-Value="_sessione.Strumento" class="eb-input">
+                            <option>TeamViewer</option><option>AnyDesk</option><option>VPN aziendale</option><option>Altro</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="AttivitÃ  svolta"><InputText @bind-Value="_sessione.AttivitaSvolta" class="eb-input" /></Field>
+                    <Field Label="IP remoto"><InputText @bind-Value="_sessione.IpRemoto" class="eb-input" /></Field>
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="() => _showSessione = false"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit"><IconContent><Icon Name="check" Size="12" /></IconContent><ChildContent>Registra</ChildContent></Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showRegistroBackup" OnClose="() => _showRegistroBackup = false" Size="sm" Title="Registra esecuzione backup autonomo">
+    <ChildContent>
+        @if (_backupRow is not null)
+        {
+            <EditForm Model="_backupRow" OnValidSubmit="SaveBackup">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                    <Field Label="Data esecuzione"><InputDate @bind-Value="_backupData" class="eb-input" /></Field>
+                    <Field Label="Eseguito"><InputCheckbox @bind-Value="_backupRow.Eseguito" /></Field>
+                    <Field Label="Dimensione file"><InputText @bind-Value="_backupRow.DimensioneFile" class="eb-input" placeholder="es. 1.4 GB" /></Field>
+                    <Field Label="IntegritÃ  verificata"><InputCheckbox @bind-Value="_backupRow.IntegritaVerificata" /></Field>
+                    <Field Label="Anomalie riscontrate"><InputText @bind-Value="_backupRow.AnomalieRiscontrate" class="eb-input" /></Field>
+                    <Field Label="Comunicato a Elettrondata"><InputCheckbox @bind-Value="_backupRow.ComunicatoAElettrondata" /></Field>
+                    <Field Label="Tecnico"><InputText @bind-Value="_backupRow.Tecnico" class="eb-input" /></Field>
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="() => _showRegistroBackup = false"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit"><IconContent><Icon Name="check" Size="12" /></IconContent><ChildContent>Registra</ChildContent></Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showReferente" OnClose="() => _showReferente = false" Size="sm" Title="Modifica referente tecnico">
+    <ChildContent>
+        @if (_refDraft is not null)
+        {
+            <EditForm Model="_refDraft" OnValidSubmit="SaveReferente">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                    <Field Label="Nome"><InputText @bind-Value="_refDraft.Nome" class="eb-input" /></Field>
+                    <Field Label="Telefono"><InputText @bind-Value="_refDraft.Telefono" class="eb-input" /></Field>
+                    <Field Label="Email"><InputText @bind-Value="_refDraft.Email" class="eb-input" /></Field>
+                    <Field Label="Ruolo"><InputText @bind-Value="_refDraft.Ruolo" class="eb-input" /></Field>
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="() => _showReferente = false"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit"><IconContent><Icon Name="check" Size="12" /></IconContent><ChildContent>Salva</ChildContent></Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    [Parameter] public string ImpiantoId { get; set; } = "";
+
+    private static readonly System.Globalization.CultureInfo _it = new("it-IT");
+    private readonly string[] _sezioni =
+    {
+        "Riepilogo economico", "Servizi inclusi", "ResponsabilitÃ  opzioni",
+        "Allegato A â€” Scheda tecnica",
+        "Allegato B â€” KPI semestrali",
+        "Report semestrale",
+        "Allegato C â€” Accesso remoto",
+        "Allegato D â€” Backup autonomo",
+        "Allegato E â€” Attivazione",
+    };
+
+    private Impianto? _imp;
+    private Cliente? _cliente;
+    private CarePlan? _cpp;
+    private bool _slaSospeso;
+    private List<BaselineParametriPesatura> _baseline = new();
+    private List<KpiSemestrale> _kpi = new();
+    private List<StoricoInterventoCpp> _storico = new();
+    private List<ServizioInclusoCpp> _servizi = new();
+    private List<ResponsabilitaOpzioneCpp> _responsabilita = new();
+    private ReferenteTecnicoImpianto? _referente;
+    private ConfigurazioneHardware? _hardware;
+    private ConfigurazioneAccessoRemoto? _accesso;
+    private List<LogAccessoRemoto> _logRemoto = new();
+    private ProtocolloBackupAutonomo? _protocollo;
+    private List<RegistroBackupAutonomo> _registroBackup = new();
+    private List<ChecklistAttivazioneStep> _checklist = new();
+    private List<ReportSemestraleCpp> _report = new();
+
+    private string _section = "Riepilogo economico";
+    private string _user = "â€”";
+
+    // dialog state
+    private bool _showForm, _showIntervento, _showSospensione, _showSessione, _showRegistroBackup, _showReferente;
+    private CarePlan? _draft;
+    private DateTime _draftDec = DateTime.Today;
+    private DateTime _draftSca = DateTime.Today.AddYears(1);
+    private StoricoInterventoCpp? _intervento;
+    private DateTime _interventoData = DateTime.Today;
+    private string _motivoSospensione = "";
+    private LogAccessoRemoto? _sessione;
+    private RegistroBackupAutonomo? _backupRow;
+    private DateTime _backupData = DateTime.Today;
+    private ReferenteTecnicoImpianto? _refDraft;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var st = await AuthState.GetAuthenticationStateAsync();
+        var em = st.User?.Identity?.Name ?? "";
+        _user = em.Contains('@') ? em[..em.IndexOf('@')] : em;
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        _imp = await ImpiantiSvc.GetAsync(ImpiantoId);
+        if (_imp is not null) _cliente = await ClientiSvc.GetAsync(_imp.ClienteId);
+        _cpp = await CppSvc.ByImpiantoAsync(ImpiantoId);
+        if (_cpp is not null)
+        {
+            _baseline = await CppSvc.BaselineAsync(_cpp.Id);
+            _kpi = await CppSvc.KpiAsync(_cpp.Id);
+            _storico = await CppSvc.StoricoAsync(_cpp.Id);
+            _servizi = await CppSvc.ServiziAsync(_cpp.Id);
+            _responsabilita = await CppSvc.ResponsabilitaAsync(_cpp.Id);
+            _referente = await CppSvc.ReferenteAsync(_cpp.Id);
+            _hardware = await CppSvc.HardwareAsync(_cpp.Id);
+            _accesso = await CppSvc.AccessoRemotoAsync(_cpp.Id);
+            _logRemoto = await CppSvc.LogAccessoRemotoAsync(_cpp.Id);
+            _protocollo = await CppSvc.ProtocolloBackupAsync(_cpp.Id);
+            _registroBackup = await CppSvc.RegistroBackupAsync(_cpp.Id);
+            _checklist = await CppSvc.ChecklistAsync(_cpp.Id);
+            _report = await CppSvc.ReportListAsync(_cpp.Id);
+            _slaSospeso = await CppSvc.SlaSospesoAsync(_cpp.Id);
+        }
+    }
+
+    // â”€â”€ Attivazione + edit CarePlan â”€â”€
+    private void ApriAttivazione()
+    {
+        _draft = new CarePlan
+        {
+            ImpiantoId = ImpiantoId,
+            NumeroContratto = $"CPP-{DateTime.UtcNow:yyyy}-{Random.Shared.Next(1, 9999):D4}",
+            Cluster = "Micro", NumPuntiCarico = 1,
+            Livello = "Essential", Opzione = "A",
+            CanoneAnnuo = 0, // calcolato in service
+            Decorrenza = DateOnly.FromDateTime(DateTime.Today),
+            Scadenza = DateOnly.FromDateTime(DateTime.Today.AddYears(1)),
+            RinnovoAutomatico = true,
+            GiorniPreavvisoDisdetta = 60,
+            GiorniPreavvisoVariazioneCanone = 90,
+            ScontoPercCpp = 10,
+            PrezzoListinoCore = 5070, ScontoPercCore = 15, PrezzoNettoCore = 4309.50m,
+            ForoCompetente = "Tribunale di Modena",
+            SistemaPrecedente = "Betonsystem v4.x",
+            VersioneEbatchAttivata = _imp?.EbatchVer ?? "e-Batch Core 3.1.0",
+            VersioneSwPlcAttivata = _imp?.PlcVer ?? "SW PLC Ethernet/IP v2.4",
+            SistemaOperativo = "Windows 10 Pro 64-bit",
+            Stato = "attivo",
+            TecnicoResponsabileAttivazione = _user,
+        };
+        _draftDec = _draft.Decorrenza.ToDateTime(TimeOnly.MinValue);
+        _draftSca = _draft.Scadenza.ToDateTime(TimeOnly.MinValue);
+        _showForm = true;
+    }
+
+    private void ApriEdit()
+    {
+        if (_cpp is null) { ApriAttivazione(); return; }
+        _draft = CloneCpp(_cpp);
+        _draftDec = _cpp.Decorrenza.ToDateTime(TimeOnly.MinValue);
+        _draftSca = _cpp.Scadenza.ToDateTime(TimeOnly.MinValue);
+        _showForm = true;
+    }
+
+    private static CarePlan CloneCpp(CarePlan src) => new()
+    {
+        Id = src.Id, ImpiantoId = src.ImpiantoId,
+        NumeroContratto = src.NumeroContratto, DataStipula = src.DataStipula,
+        Cluster = src.Cluster, NumPuntiCarico = src.NumPuntiCarico,
+        SistemaPrecedente = src.SistemaPrecedente,
+        Livello = src.Livello, Opzione = src.Opzione,
+        SlaOre = src.SlaOre, OrarioCopertura = src.OrarioCopertura,
+        FrequenzaBackup = src.FrequenzaBackup,
+        PreavvisoAggiornamentoGiorniLav = src.PreavvisoAggiornamentoGiorniLav,
+        CheckUpAnnualeOrePerPdc = src.CheckUpAnnualeOrePerPdc,
+        RiduzioneCanonePercOpzione = src.RiduzioneCanonePercOpzione,
+        PrezzoListinoCore = src.PrezzoListinoCore, ScontoPercCore = src.ScontoPercCore,
+        PrezzoNettoCore = src.PrezzoNettoCore, ModalitaPagamentoCore = src.ModalitaPagamentoCore,
+        CanoneListinoOpzA = src.CanoneListinoOpzA, ScontoPercCpp = src.ScontoPercCpp,
+        CanoneAnnuo = src.CanoneAnnuo, ModalitaPagamentoCpp = src.ModalitaPagamentoCpp,
+        Decorrenza = src.Decorrenza, Scadenza = src.Scadenza,
+        RinnovoAutomatico = src.RinnovoAutomatico,
+        GiorniPreavvisoDisdetta = src.GiorniPreavvisoDisdetta,
+        GiorniPreavvisoVariazioneCanone = src.GiorniPreavvisoVariazioneCanone,
+        ProssimaManutenzioneSemestrale = src.ProssimaManutenzioneSemestrale,
+        ProssimoCheckUpAnnuale = src.ProssimoCheckUpAnnuale,
+        VersioneEbatchAttivata = src.VersioneEbatchAttivata,
+        VersioneSwPlcAttivata = src.VersioneSwPlcAttivata,
+        SistemaOperativo = src.SistemaOperativo, OsBuild = src.OsBuild,
+        DataUltimoAggiornamentoOs = src.DataUltimoAggiornamentoOs,
+        ForoCompetente = src.ForoCompetente, Stato = src.Stato,
+        DataAttivazioneEffettiva = src.DataAttivazioneEffettiva,
+        TecnicoResponsabileAttivazione = src.TecnicoResponsabileAttivazione,
+        FormazioneOperatoriPartecipanti = src.FormazioneOperatoriPartecipanti,
+        OsservazioniPendenze = src.OsservazioniPendenze,
+    };
+
+    private async Task SaveCpp()
+    {
+        if (_draft is null) return;
+        _draft.Decorrenza = DateOnly.FromDateTime(_draftDec);
+        _draft.Scadenza = DateOnly.FromDateTime(_draftSca);
+        if (_draft.Id == 0) await CppSvc.AttivaAsync(_draft);
+        else                await CppSvc.UpdateAsync(_draft);
+        _showForm = false;
+        await Reload();
+    }
+
+    // â”€â”€ Storico interventi â”€â”€
+    private void ApriIntervento()
+    {
+        _intervento = new StoricoInterventoCpp
+        {
+            CarePlanId = _cpp!.Id, Data = DateOnly.FromDateTime(DateTime.Today),
+            TipoIntervento = "manutenzione_semestrale",
+            Tecnico = _user, Esito = "Completato",
+        };
+        _interventoData = DateTime.Today;
+        _showIntervento = true;
+    }
+    private async Task SaveIntervento()
+    {
+        if (_intervento is null) return;
+        _intervento.Data = DateOnly.FromDateTime(_interventoData);
+        await CppSvc.RegistraInterventoAsync(_intervento);
+        _showIntervento = false;
+        await Reload();
+    }
+
+    // â”€â”€ Sospensione / ripristino SLA â”€â”€
+    private void ApriSospensione() { _motivoSospensione = ""; _showSospensione = true; }
+    private async Task ConfirmSospensione()
+    {
+        if (_cpp is null) return;
+        await CppSvc.SospendiSlaAsync(_cpp.Id, string.IsNullOrEmpty(_motivoSospensione) ? "IndisponibilitÃ  accesso remoto" : _motivoSospensione);
+        _showSospensione = false;
+        await Reload();
+    }
+    private async Task RipristinaSla()
+    {
+        if (_cpp is null) return;
+        await CppSvc.RipristinaSlaAsync(_cpp.Id);
+        await Reload();
+    }
+
+    // â”€â”€ Sessione accesso remoto â”€â”€
+    private void ApriSessione()
+    {
+        _sessione = new LogAccessoRemoto
+        {
+            CarePlanId = _cpp!.Id,
+            Inizio = DateTime.Now,
+            Tecnico = _user,
+            Strumento = _accesso?.Strumento ?? "TeamViewer",
+        };
+        _showSessione = true;
+    }
+    private async Task SaveSessione()
+    {
+        if (_sessione is null) return;
+        await CppSvc.RegistraSessioneRemotoAsync(_sessione);
+        _showSessione = false;
+        await Reload();
+    }
+
+    // â”€â”€ Registro backup autonomo â”€â”€
+    private void ApriRegistroBackup()
+    {
+        _backupRow = new RegistroBackupAutonomo
+        {
+            CarePlanId = _cpp!.Id,
+            DataEsecuzione = DateOnly.FromDateTime(DateTime.Today),
+            Eseguito = true, IntegritaVerificata = true, ComunicatoAElettrondata = false,
+            Tecnico = _user,
+        };
+        _backupData = DateTime.Today;
+        _showRegistroBackup = true;
+    }
+    private async Task SaveBackup()
+    {
+        if (_backupRow is null) return;
+        _backupRow.DataEsecuzione = DateOnly.FromDateTime(_backupData);
+        await CppSvc.RegistraBackupAutonomoAsync(_backupRow);
+        _showRegistroBackup = false;
+        await Reload();
+    }
+
+    // â”€â”€ Referente â”€â”€
+    private void ApriReferente()
+    {
+        _refDraft = _referente is null
+            ? new ReferenteTecnicoImpianto { CarePlanId = _cpp!.Id, Ruolo = "Referente tecnico impianto" }
+            : new ReferenteTecnicoImpianto
+            {
+                Id = _referente.Id, CarePlanId = _referente.CarePlanId,
+                Nome = _referente.Nome, Telefono = _referente.Telefono,
+                Email = _referente.Email, Ruolo = _referente.Ruolo,
+            };
+        _showReferente = true;
+    }
+    private async Task SaveReferente()
+    {
+        if (_refDraft is null) return;
+        await CppSvc.SetReferenteAsync(_refDraft);
+        _showReferente = false;
+        await Reload();
+    }
+
+    // â”€â”€ Checklist â”€â”€
+    private async Task SpuntaStep(int stepId)
+    {
+        await CppSvc.SpuntaStepAsync(stepId, _user, null);
+        await Reload();
+    }
+
+    // â”€â”€ KPI / Report â”€â”€
+    private async Task RigeneraKpi(int anno, int sem)
+    {
+        if (_cpp is null) return;
+        await CppSvc.GeneraKpiPerPeriodoAsync(_cpp.Id, anno, sem);
+        await Reload();
+    }
+    private async Task GeneraReport(int anno, int sem)
+    {
+        if (_cpp is null) return;
+        await CppSvc.GeneraReportSemestraleAsync(_cpp.Id, anno, sem, _user);
+        await Reload();
+    }
+}

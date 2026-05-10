@@ -1,0 +1,7 @@
+@* <Tag kind="ok|warn|err|mute|solid|default">label</Tag> *@
+<span class="eb-tag eb-tag--@Kind">@ChildContent</span>
+
+@code {
+    [Parameter] public string Kind { get; set; } = "default";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

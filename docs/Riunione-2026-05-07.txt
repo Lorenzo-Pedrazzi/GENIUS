@@ -1,0 +1,1612 @@
+# Trascrizione di: 07052026 (1).mp3
+# Lingua rilevata: it
+# Durata: 1:04:43
+
+[0:00:00 -> 0:00:10] Non prega niente, a parte di noi, non farà meno di tutte le varie cosine che noi abbiamo aggiunto per utilità nostra
+[0:00:10 -> 0:00:25] a questo server, bene, allora stiamo raccogliendo un po' le idee specifiche dai vari reparti
+[0:00:25 -> 0:00:34] perché questa cosa poi interesserà praticamente mezza azienda, perché, non so, interesserà l'amministrazione
+[0:00:34 -> 0:00:43] riguardo al fatto di rinnovo dei contratti di assistenza, interesserà magari i commerciali perché
+[0:00:43 -> 0:00:52] i solleciti, cose del genere, esatto, solleciti, cose del genere, e interesserà chi fa assistenza
+[0:00:52 -> 0:00:54] perché poi lì ci colleghiamo anche al fatto di
+[0:00:55 -> 0:01:05] archiviare le configurazioni di impianti, gestire eventuali aggiornamenti della configurazione di impianto se è da fare
+[0:01:05 -> 0:01:22] tutte cose future che riguardano l'assistenza che ha ipotizzato Leonardo nel suo famoso contratto
+[0:01:22 -> 0:01:27] con gli agenti intelligenza artificiale e così via
+[0:01:27 -> 0:01:29] e
+[0:01:29 -> 0:01:35] quindi abbiamo, insomma, iniziato a raccogliere un po' di specifiche tra le varie persone interessate
+[0:01:35 -> 0:01:45] e questo server si dovrà collegare anche al nostro gestionario per avere delle informazioni
+[0:01:45 -> 0:01:51] si, forse aprire le cose, capire dove e dove sono le informazioni necessarie
+[0:01:51 -> 0:02:00] esatto, ci sono tante cosine da mettere insieme e un bel po' di informazioni che abbiamo già avuto da noi
+[0:02:00 -> 0:02:05] e adesso intervistiamo anche lui
+[0:02:05 -> 0:02:09] e noi abbiamo fatto una domanda un po' strana l'altra sera
+[0:02:09 -> 0:02:15] e mi chiede di riprodurre la gestione dei contratti di assistenza all'interno dell'Evite
+[0:02:15 -> 0:02:17] del gestionario di TSE
+[0:02:17 -> 0:02:19] e io gli ho detto, ma ha senso?
+[0:02:19 -> 0:02:24] è stato un po' anche lì che sono entrata, che c'era lui, c'era Leonardo l'altra sera all'ufficio
+[0:02:24 -> 0:02:28] cioè noi avevamo detto, ma secondo me stanno facendo tutto software
+[0:02:28 -> 0:02:30] e io non sento niente
+[0:02:31 -> 0:02:38] e lui dice, potresti chiedere ai rebati di riprodurre la gestione dei contratti di assistenza che c'è in NAV dentro a TSE
+[0:02:38 -> 0:02:44] visto che abbiamo anche l'obiettivo di abbandonare NAV
+[0:02:44 -> 0:02:49] perché non ha senso, perché il nostro gestionario fa gestionare
+[0:02:49 -> 0:02:56] il contratto di assistenza come lo abbiamo adesso in NAV è una personalizzazione dentro a NAV
+[0:02:56 -> 0:02:59] che deve essere data fuori
+[0:02:59 -> 0:03:01] la possiamo integrare da noi tranquillamente
+[0:03:02 -> 0:03:05] tanto l'importante sono, come dicevamo l'altra sera
+[0:03:05 -> 0:03:07] è la base dati che c'è dietro
+[0:03:07 -> 0:03:09] poi il resto ce lo chiediamo noi
+[0:03:09 -> 0:03:11] ecco, ci sono un po' di cose da capire
+[0:03:11 -> 0:03:13] si può abbandonare NAV bene
+[0:03:13 -> 0:03:15] però le cose che ci sono in NAV
+[0:03:15 -> 0:03:17] non è che possiamo buttare via
+[0:03:17 -> 0:03:20] ma è quello che ho detto io l'altra sera
+[0:03:20 -> 0:03:23] dietro c'è tanta roba dentro a NAV
+[0:03:23 -> 0:03:26] alcune cose potranno andare su TSE
+[0:03:26 -> 0:03:29] per altre c'è forse un altro prodotto
+[0:03:29 -> 0:03:31] certamente qualcosa possiamo mettere su TSE
+[0:03:31 -> 0:03:33] però non è che
+[0:03:33 -> 0:03:35] TSE è un gestionale
+[0:03:35 -> 0:03:36] esatto
+[0:03:36 -> 0:03:38] non è personalizzabile
+[0:03:38 -> 0:03:40] anche se io lo faccia fare a loro
+[0:03:40 -> 0:03:42] loro ti fanno un prodotto esterno
+[0:03:42 -> 0:03:44] cioè adesso abbiamo dovuto fare delle gestioni
+[0:03:44 -> 0:03:46] ci sono dei portali esterni
+[0:03:46 -> 0:03:48] perché il gestionale è quello
+[0:03:48 -> 0:03:51] se tu puoi gestire una cosa che è già dentro
+[0:03:51 -> 0:03:53] con delle configurazioni è un conto
+[0:03:53 -> 0:03:55] ma la gestione dei contatti di assistenza
+[0:03:55 -> 0:04:00] che è un'utilità
+[0:04:01 -> 0:04:04] non solo per un contratto o una fattura
+[0:04:04 -> 0:04:07] ma è legato al cliente, alla missione, all'assistenza
+[0:04:07 -> 0:04:11] si un po'
+[0:04:11 -> 0:04:14] anche le nostre logiche di business
+[0:04:14 -> 0:04:16] esatto
+[0:04:16 -> 0:04:19] anche con la nostra modalità operativa
+[0:04:19 -> 0:04:22] non può essere inserita in TSE
+[0:04:22 -> 0:04:24] questo è un tema che
+[0:04:24 -> 0:04:26] nel momento in cui diciamo
+[0:04:26 -> 0:04:28] bene stiamo facendo questo belissimo server
+[0:04:28 -> 0:04:30] allora a tutti viene il ruolo di raffa
+[0:04:30 -> 0:04:31] allora mettiamoci anche questo
+[0:04:31 -> 0:04:32] mettiamoci anche questo
+[0:04:32 -> 0:04:34] ok
+[0:04:34 -> 0:04:37] quindi sicuramente ci sarà lo spazio per inserire
+[0:04:37 -> 0:04:39] quello che vogliamo inserire
+[0:04:39 -> 0:04:41] tenendo comunque conto che poi
+[0:04:41 -> 0:04:43] sono tutte cose da mantenere
+[0:04:43 -> 0:04:45] ci dovrà lavorare la gente
+[0:04:45 -> 0:04:47] quindi
+[0:04:47 -> 0:04:49] non facciamoci prendere la mano
+[0:04:49 -> 0:04:52] vabbè per il ristorno che lo facciamo globale
+[0:04:52 -> 0:04:55] se tu fai una funzionalità di rinombre dei contratti
+[0:04:55 -> 0:04:56] dentro questo progetto qua
+[0:04:56 -> 0:04:58] dove cazzo ce li hai i contratti?
+[0:04:58 -> 0:05:00] faccio questa domanda
+[0:05:00 -> 0:05:02] cioè siamo un po' a rovescio
+[0:05:02 -> 0:05:04] diciamo un po'
+[0:05:04 -> 0:05:06] beh allora adesso dentro
+[0:05:06 -> 0:05:09] Leonardo l'ha rinominato Genius
+[0:05:09 -> 0:05:10] noi per ora abbiamo chiamato
+[0:05:10 -> 0:05:12] si chiama Genius?
+[0:05:12 -> 0:05:14] allora è il nome che ha detto Leonardo
+[0:05:14 -> 0:05:15] non lo prenderei come definitivo
+[0:05:15 -> 0:05:17] però adesso si chiama Genius
+[0:05:17 -> 0:05:20] si piuttosto che chiama lo server generico
+[0:05:20 -> 0:05:25] dentro questa applicazione qua
+[0:05:25 -> 0:05:27] allo stato attuale cosa abbiamo previsto?
+[0:05:27 -> 0:05:30] abbiamo previsto la gestione del
+[0:05:30 -> 0:05:32] inizio licenza
+[0:05:32 -> 0:05:33] di batch
+[0:05:33 -> 0:05:35] aggiornamento licenza i batch
+[0:05:35 -> 0:05:37] monitoraggio i batch
+[0:05:37 -> 0:05:39] monitoraggio i batch vuol dire che i batch
+[0:05:39 -> 0:05:40] ogni batch venduto
+[0:05:40 -> 0:05:42] manda al server tramite ovviamente
+[0:05:42 -> 0:05:44] comunicazione con API
+[0:05:44 -> 0:05:46] delle informazioni di dire
+[0:05:46 -> 0:05:50] versione, stato, PLC, stato, i batch
+[0:05:50 -> 0:05:52] comunque un heartbeat
+[0:05:52 -> 0:05:54] una pulsazione ogni tanto
+[0:05:54 -> 0:05:57] e noi vediamo che nella dashboard
+[0:05:57 -> 0:05:59] è online quell'iBatch
+[0:05:59 -> 0:06:01] con quella versione e così via
+[0:06:01 -> 0:06:03] per quanto riguarda invece la parte di
+[0:06:03 -> 0:06:05] parco clienti
+[0:06:05 -> 0:06:08] prendiamo l'anagrafica dei clienti dal TSE
+[0:06:08 -> 0:06:10] e vediamo tutti i vari
+[0:06:10 -> 0:06:12] tutte le varie licenze di ogni cliente
+[0:06:12 -> 0:06:14] e in fase di rinnovo questo
+[0:06:14 -> 0:06:16] con la parte di Noemi
+[0:06:16 -> 0:06:18] noi mandiamo l'aggiornamento automatico
+[0:06:18 -> 0:06:21] per l'LDK tramite i server
+[0:06:21 -> 0:06:22] iBatch chiede al server
+[0:06:22 -> 0:06:24] hai un aggiornamento da darmi
+[0:06:24 -> 0:06:26] per l'LDK o altro
+[0:06:26 -> 0:06:31] c'è l'LDK
+[0:06:31 -> 0:06:34] è una licenza che non scade
+[0:06:34 -> 0:06:35] no
+[0:06:35 -> 0:06:36] questo è
+[0:06:36 -> 0:06:37] questo sto facendo una domanda
+[0:06:37 -> 0:06:38] di test
+[0:06:38 -> 0:06:39] cioè lui mi sta dicendo
+[0:06:39 -> 0:06:40] faccio un rinnovo
+[0:06:40 -> 0:06:41] abbiamo messo la data
+[0:06:41 -> 0:06:42] abbiamo messo la data
+[0:06:42 -> 0:06:44] della scadenza annuale del contratto
+[0:06:44 -> 0:06:45] dentro l'LDK
+[0:06:45 -> 0:06:46] legata alla licenza
+[0:06:46 -> 0:06:47] si
+[0:06:47 -> 0:06:48] ah ok
+[0:06:48 -> 0:06:49] perché
+[0:06:49 -> 0:06:50] perché così
+[0:06:50 -> 0:06:51] quando sta per scadere
+[0:06:51 -> 0:06:52] iBatch dice
+[0:06:52 -> 0:06:54] guarda che ti sta per scadere il contratto
+[0:06:54 -> 0:06:55] solo per quello
+[0:06:55 -> 0:06:58] però poi dopo quando lo rinnovano
+[0:06:58 -> 0:07:00] non abbiamo aggiornamento sull'LDK
+[0:07:00 -> 0:07:01] no
+[0:07:01 -> 0:07:02] non vogliono rinnovarlo
+[0:07:02 -> 0:07:03] eh no
+[0:07:03 -> 0:07:04] ma guarda ma sei davvero sicuro
+[0:07:04 -> 0:07:05] che non lo vogliono rinnovare
+[0:07:05 -> 0:07:06] ma dai
+[0:07:06 -> 0:07:07] pensaci bene
+[0:07:07 -> 0:07:08] sono sicuro
+[0:07:08 -> 0:07:09] ma a un certo punto
+[0:07:09 -> 0:07:10] non gli arrivi niente
+[0:07:10 -> 0:07:11] il cliente continua a lavorare
+[0:07:11 -> 0:07:12] si
+[0:07:12 -> 0:07:13] si si si
+[0:07:13 -> 0:07:14] non è bloccante
+[0:07:14 -> 0:07:15] però è un warning
+[0:07:15 -> 0:07:16] che ti esce
+[0:07:16 -> 0:07:17] poi da qualche parte deve essere
+[0:07:17 -> 0:07:18] ehm
+[0:07:18 -> 0:07:19] che arriva sia al cliente
+[0:07:19 -> 0:07:20] che a noi
+[0:07:20 -> 0:07:21] cioè noi
+[0:07:21 -> 0:07:22] quello che abbiamo messo in legge
+[0:07:22 -> 0:07:23] il cliente lo riceve
+[0:07:23 -> 0:07:24] e di conseguenza
+[0:07:24 -> 0:07:25] Noemi e l'amministrazione
+[0:07:25 -> 0:07:26] dice un feedback
+[0:07:26 -> 0:07:27] si lo voglio rinnovare
+[0:07:27 -> 0:07:28] no
+[0:07:28 -> 0:07:29] non lo voglio rinnovare
+[0:07:29 -> 0:07:30] insomma
+[0:07:30 -> 0:07:31] esattamente
+[0:07:31 -> 0:07:32] a tal proposito
+[0:07:32 -> 0:07:33] sono aggiunte la Noemi
+[0:07:33 -> 0:07:34] e la Marcella
+[0:07:34 -> 0:07:35] per la Marcella
+[0:07:35 -> 0:07:36] l'atto Solleciti
+[0:07:36 -> 0:07:37] per vedere una dashboard
+[0:07:37 -> 0:07:38] di Solletici
+[0:07:38 -> 0:07:39] vabbè
+[0:07:39 -> 0:07:40] l'amministrazione ha questi
+[0:07:40 -> 0:07:41] eh
+[0:07:41 -> 0:07:42] l'amministrazione ha questi
+[0:07:42 -> 0:07:43] però mi faccio questa domanda
+[0:07:43 -> 0:07:44] la dashboard dei Solleciti
+[0:07:44 -> 0:07:45] su quale data lavora
+[0:07:45 -> 0:07:46] sulla base dati di Genius
+[0:07:46 -> 0:07:47] cioè
+[0:07:47 -> 0:07:48] sarà la Marcella
+[0:07:48 -> 0:07:49] e la base di Genius
+[0:07:49 -> 0:07:50] da dove viene
+[0:07:50 -> 0:07:51] le anagrafiche
+[0:07:51 -> 0:07:53] se le prende la Piazzetta
+[0:07:53 -> 0:07:54] esatto
+[0:07:54 -> 0:07:55] e dopo le si costruisce
+[0:07:55 -> 0:07:56] i valori
+[0:07:56 -> 0:07:57] diciamo
+[0:07:57 -> 0:07:58] di azioni
+[0:07:58 -> 0:07:59] di campo
+[0:07:59 -> 0:08:00] si riprende
+[0:08:00 -> 0:08:01] da
+[0:08:01 -> 0:08:02] ma le anagrafiche
+[0:08:02 -> 0:08:03] di TSE
+[0:08:03 -> 0:08:04] non ci sono
+[0:08:04 -> 0:08:05] non ci sono
+[0:08:05 -> 0:08:06] insomma
+[0:08:06 -> 0:08:07] c'è l'anagrafica
+[0:08:07 -> 0:08:08] ma come
+[0:08:08 -> 0:08:09] come è
+[0:08:09 -> 0:08:10] dove ce l'hai
+[0:08:10 -> 0:08:11] il contratto
+[0:08:11 -> 0:08:12] ci sono le commesse no
+[0:08:12 -> 0:08:13] si ma molte commesse
+[0:08:13 -> 0:08:14] non hai tutti sti dati
+[0:08:14 -> 0:08:15] perché
+[0:08:15 -> 0:08:16] molte sono
+[0:08:16 -> 0:08:17] in un magazzino
+[0:08:17 -> 0:08:18] quindi tu non hai
+[0:08:18 -> 0:08:19] manco il cliente
+[0:08:19 -> 0:08:20] tu non hai l'informazione
+[0:08:20 -> 0:08:22] del contratto di assistenza
+[0:08:22 -> 0:08:23] TSE
+[0:08:23 -> 0:08:24] ah ecco
+[0:08:24 -> 0:08:25] perché la Noemi
+[0:08:25 -> 0:08:26] voleva prenderle
+[0:08:26 -> 0:08:27] voleva metterle su
+[0:08:27 -> 0:08:28] TSE
+[0:08:28 -> 0:08:29] perché così
+[0:08:29 -> 0:08:30] dopo le andavamo a prendere
+[0:08:30 -> 0:08:31] direttamente da lì
+[0:08:31 -> 0:08:32] ah è per non fare
+[0:08:32 -> 0:08:33] si è passata io
+[0:08:33 -> 0:08:34] ce l'avevate aperto
+[0:08:34 -> 0:08:35] si
+[0:08:35 -> 0:08:36] con l'archivio lì
+[0:08:36 -> 0:08:37] è un archivio
+[0:08:37 -> 0:08:38] non è legato
+[0:08:38 -> 0:08:39] a una commessa
+[0:08:39 -> 0:08:40] cioè
+[0:08:40 -> 0:08:41] c'ha un numero
+[0:08:41 -> 0:08:42] di commesse
+[0:08:42 -> 0:08:43] si si no
+[0:08:43 -> 0:08:44] non possiamo
+[0:08:44 -> 0:08:45] non so se mi stanno spiegando
+[0:08:45 -> 0:08:46] tu hai sentito
+[0:08:46 -> 0:08:47] che devono nominare
+[0:08:47 -> 0:08:48] solo TSE
+[0:08:48 -> 0:08:49] finora
+[0:08:49 -> 0:08:50] perché
+[0:08:50 -> 0:08:51] Leonardo ha detto
+[0:08:51 -> 0:08:52] no vabbè
+[0:08:52 -> 0:08:53] non prevediamo
+[0:08:53 -> 0:08:54] quei legamenti
+[0:08:54 -> 0:08:55] è enough
+[0:08:55 -> 0:08:56] perché tanto mal
+[0:08:56 -> 0:08:57] dobbiamo buttare via
+[0:08:57 -> 0:08:58] però
+[0:08:58 -> 0:08:59] se poi su TSE
+[0:08:59 -> 0:09:00] non ci sono le informazioni
+[0:09:00 -> 0:09:01] allora
+[0:09:01 -> 0:09:02] ci dovremmo collegare
+[0:09:02 -> 0:09:03] si
+[0:09:03 -> 0:09:04] è andato fuori
+[0:09:04 -> 0:09:05] perché adesso
+[0:09:05 -> 0:09:06] NAV
+[0:09:06 -> 0:09:07] anche
+[0:09:07 -> 0:09:08] secondo me
+[0:09:08 -> 0:09:09] è una cosa
+[0:09:09 -> 0:09:10] che vi ha già detto
+[0:09:10 -> 0:09:11] la Marcella
+[0:09:11 -> 0:09:12] o Noemi
+[0:09:12 -> 0:09:13] se io ho
+[0:09:13 -> 0:09:14] un contatto di assistenza
+[0:09:14 -> 0:09:15] per 100 impianti
+[0:09:15 -> 0:09:16] non riesci neanche
+[0:09:16 -> 0:09:17] a trovarlo
+[0:09:17 -> 0:09:18] adesso
+[0:09:18 -> 0:09:21] hai capito
+[0:09:21 -> 0:09:22] perché
+[0:09:22 -> 0:09:23] non ho bisogno
+[0:09:23 -> 0:09:24] di avversare
+[0:09:24 -> 0:09:25] i cambi
+[0:09:25 -> 0:09:26] in NAV
+[0:09:26 -> 0:09:27] cioè volendo
+[0:09:27 -> 0:09:28] possiamo anche
+[0:09:28 -> 0:09:29] ricreare
+[0:09:29 -> 0:09:30] forse non ve l'avevo detto
+[0:09:30 -> 0:09:31] però
+[0:09:31 -> 0:09:32] possiamo ricreare
+[0:09:32 -> 0:09:34] questa parte
+[0:09:34 -> 0:09:35] poi
+[0:09:35 -> 0:09:36] di NAV
+[0:09:36 -> 0:09:37] qui dentro
+[0:09:37 -> 0:09:38] così abbiamo già
+[0:09:38 -> 0:09:39] l'operatività
+[0:09:39 -> 0:09:40] è questa
+[0:09:40 -> 0:09:41] non voglio
+[0:09:41 -> 0:09:43] dirvi
+[0:09:43 -> 0:09:44] magari
+[0:09:44 -> 0:09:45] delle cose
+[0:09:45 -> 0:09:46] però
+[0:09:46 -> 0:09:47] l'operatività
+[0:09:47 -> 0:09:48] è questa
+[0:09:48 -> 0:09:49] il commerciale
+[0:09:49 -> 0:09:50] vende un ordine
+[0:09:50 -> 0:09:51] eh
+[0:09:51 -> 0:09:52] che
+[0:09:52 -> 0:09:53] alla fine
+[0:09:53 -> 0:09:54] è del nuovo
+[0:09:54 -> 0:09:55] perché
+[0:09:55 -> 0:09:56] che è un nuovo
+[0:09:56 -> 0:09:57] che è un contratto nuovo
+[0:09:57 -> 0:09:58] è comunque
+[0:09:58 -> 0:09:59] un ordine di vendita
+[0:09:59 -> 0:10:00] ok
+[0:10:00 -> 0:10:01] l'ordine di vendita
+[0:10:01 -> 0:10:02] viene
+[0:10:02 -> 0:10:03] trasformato in commesse
+[0:10:03 -> 0:10:04] dallo stesso numero
+[0:10:04 -> 0:10:05] per noi
+[0:10:05 -> 0:10:06] o nello stesso codice
+[0:10:06 -> 0:10:07] ci sono però
+[0:10:07 -> 0:10:08] archivi separati
+[0:10:08 -> 0:10:09] adesso
+[0:10:09 -> 0:10:10] in una riunione
+[0:10:10 -> 0:10:11] mi riesco
+[0:10:11 -> 0:10:12] ad andare avanti
+[0:10:12 -> 0:10:13] con quella roba lì
+[0:10:13 -> 0:10:14] l'ordine e la commessa
+[0:10:14 -> 0:10:15] passano
+[0:10:15 -> 0:10:16] in automatico
+[0:10:16 -> 0:10:17] su TSE
+[0:10:17 -> 0:10:18] perché
+[0:10:18 -> 0:10:19] l'ordine
+[0:10:19 -> 0:10:20] deve fare
+[0:10:20 -> 0:10:21] l'iter
+[0:10:21 -> 0:10:22] contabile
+[0:10:22 -> 0:10:23] cioè
+[0:10:23 -> 0:10:24] quando il cliente
+[0:10:24 -> 0:10:25] diciamo
+[0:10:25 -> 0:10:26] viene anticipato
+[0:10:26 -> 0:10:27] quando il cliente
+[0:10:27 -> 0:10:28] ha pagato
+[0:10:28 -> 0:10:29] deve essere
+[0:10:29 -> 0:10:30] evaso
+[0:10:30 -> 0:10:31] e fatturato
+[0:10:31 -> 0:10:32] nel momento
+[0:10:32 -> 0:10:33] in cui il cliente
+[0:10:33 -> 0:10:34] paga
+[0:10:34 -> 0:10:35] manualmente
+[0:10:35 -> 0:10:36] vanno in un archivio
+[0:10:36 -> 0:10:37] che è dentro
+[0:10:37 -> 0:10:38] a nav
+[0:10:38 -> 0:10:39] ma è una persona
+[0:10:39 -> 0:10:40] di buzione
+[0:10:40 -> 0:10:41] hanno usato
+[0:10:41 -> 0:10:42] solo la base data
+[0:10:42 -> 0:10:43] di nav
+[0:10:43 -> 0:10:44] e dei collegamenti
+[0:10:44 -> 0:10:45] e fanno
+[0:10:45 -> 0:10:46] il nuovo
+[0:10:46 -> 0:10:47] inseriscono
+[0:10:47 -> 0:10:48] un nuovo
+[0:10:48 -> 0:10:49] contratto
+[0:10:49 -> 0:10:50] 1226 CA
+[0:10:50 -> 0:10:51] eccetera
+[0:10:51 -> 0:10:52] che vogliamo montare
+[0:10:52 -> 0:10:53] ho visto anche l'altro
+[0:10:53 -> 0:10:54] ok
+[0:10:54 -> 0:10:55] sto facendo fare
+[0:10:55 -> 0:10:56] creare un nuovo
+[0:10:56 -> 0:10:57] contratto
+[0:10:57 -> 0:10:58] possono
+[0:10:58 -> 0:10:59] selezionare
+[0:10:59 -> 0:11:00] il cliente
+[0:11:00 -> 0:11:01] che vuole dare
+[0:11:01 -> 0:11:02] la grafica
+[0:11:02 -> 0:11:03] chiaro
+[0:11:03 -> 0:11:04] la commessa
+[0:11:04 -> 0:11:05] che gli da
+[0:11:05 -> 0:11:06] la commessa
+[0:11:06 -> 0:11:07] che gli da
+[0:11:07 -> 0:11:08] dietro
+[0:11:08 -> 0:11:09] ma questo archivio
+[0:11:09 -> 0:11:10] scusa anche quegli altri
+[0:11:10 -> 0:11:11] anche se
+[0:11:11 -> 0:11:12] essenzialmente
+[0:11:12 -> 0:11:13] mi costa
+[0:11:13 -> 0:11:14] quindi la grafica
+[0:11:14 -> 0:11:15] contratti
+[0:11:15 -> 0:11:16] chiamiamola
+[0:11:16 -> 0:11:17] quindi se anche tu
+[0:11:17 -> 0:11:18] dopo
+[0:11:18 -> 0:11:19] è qua
+[0:11:19 -> 0:11:20] nella grafica
+[0:11:20 -> 0:11:21] contratti
+[0:11:21 -> 0:11:22] è qua
+[0:11:22 -> 0:11:23] è dentro
+[0:11:23 -> 0:11:24] ma quelli lì
+[0:11:24 -> 0:11:25] che vanno per
+[0:11:25 -> 0:11:26] contratti
+[0:11:26 -> 0:11:27] che si sente
+[0:11:27 -> 0:11:28] è dentro
+[0:11:28 -> 0:11:29] a nav
+[0:11:29 -> 0:11:30] ok
+[0:11:30 -> 0:11:31] cioè
+[0:11:31 -> 0:11:32] se tu anche
+[0:11:32 -> 0:11:33] vai
+[0:11:33 -> 0:11:34] il 13 CA
+[0:11:34 -> 0:11:35] ma il collegamento
+[0:11:35 -> 0:11:36] tra contatto di assistenza
+[0:11:36 -> 0:11:37] e commesse
+[0:11:37 -> 0:11:38] degli impianti
+[0:11:38 -> 0:11:39] ma cos'è uno
+[0:11:39 -> 0:11:40] vai in fondo
+[0:11:40 -> 0:11:41] per l'assistenza
+[0:11:41 -> 0:11:42] per l'assistenza
+[0:11:42 -> 0:11:43] calcestruzzi
+[0:11:43 -> 0:11:45] qual'è il collegamento
+[0:11:45 -> 0:11:46] con le commesse
+[0:11:46 -> 0:11:47] dei simboli impianti
+[0:11:47 -> 0:11:48] non c'è
+[0:11:48 -> 0:11:49] c'è uno per tutti
+[0:11:49 -> 0:11:50] questo che fa
+[0:11:50 -> 0:11:51] che se uso questa base
+[0:11:51 -> 0:11:52] data
+[0:11:52 -> 0:11:53] io devo creare
+[0:11:53 -> 0:11:54] una messa
+[0:11:54 -> 0:11:55] c'è uno per tutti
+[0:11:55 -> 0:11:56] no
+[0:11:56 -> 0:11:57] eh ho capito
+[0:11:57 -> 0:11:58] però come fai
+[0:11:58 -> 0:11:59] a individuarli
+[0:11:59 -> 0:12:00] nel senso
+[0:12:00 -> 0:12:01] infatti
+[0:12:01 -> 0:12:02] l'esigenza
+[0:12:02 -> 0:12:03] che ti avrà espresso
+[0:12:03 -> 0:12:04] Marcella
+[0:12:04 -> 0:12:05] questa rocchibio
+[0:12:05 -> 0:12:06] non glielo dà
+[0:12:06 -> 0:12:07] ok
+[0:12:07 -> 0:12:08] eh
+[0:12:08 -> 0:12:09] e se glielo fai solo
+[0:12:09 -> 0:12:10] se gli fai un'altra rocchibio
+[0:12:10 -> 0:12:11] mh
+[0:12:11 -> 0:12:12] ok
+[0:12:12 -> 0:12:13] ci sta
+[0:12:13 -> 0:12:14] lo possiamo spostare
+[0:12:14 -> 0:12:15] lì sopra
+[0:12:15 -> 0:12:16] fatto meglio
+[0:12:16 -> 0:12:17] l'unica cosa
+[0:12:17 -> 0:12:18] che dobbiamo
+[0:12:18 -> 0:12:19] per la retro
+[0:12:19 -> 0:12:20] cioè
+[0:12:20 -> 0:12:21] portarci
+[0:12:21 -> 0:12:22] tutta questa
+[0:12:22 -> 0:12:23] parte qua
+[0:12:23 -> 0:12:24] migrerai
+[0:12:24 -> 0:12:25] eh no dico
+[0:12:25 -> 0:12:26] migrerai
+[0:12:26 -> 0:12:27] lo facciamo
+[0:12:27 -> 0:12:28] loro fanno
+[0:12:28 -> 0:12:29] io faccio
+[0:12:29 -> 0:12:30] un nuovo contratto
+[0:12:30 -> 0:12:31] mh
+[0:12:31 -> 0:12:33] ma lo fanno a mano
+[0:12:33 -> 0:12:34] cioè
+[0:12:34 -> 0:12:35] f3 l'ho fatto io
+[0:12:35 -> 0:12:36] ok
+[0:12:36 -> 0:12:37] io ho una commessa nuova
+[0:12:37 -> 0:12:38] che è stata inserita
+[0:12:38 -> 0:12:39] questa mattina
+[0:12:39 -> 0:12:40] per il contratto di esistenza
+[0:12:40 -> 0:12:41] per l'impianto
+[0:12:41 -> 0:12:42] che c'è qua
+[0:12:42 -> 0:12:43] che non ce l'ha
+[0:12:43 -> 0:12:44] io faccio un nuovo contratto
+[0:12:44 -> 0:12:45] eh
+[0:12:45 -> 0:12:46] lui mi da un numeratore
+[0:12:46 -> 0:12:47] creare contratto
+[0:12:47 -> 0:12:48] da dare un modello
+[0:12:48 -> 0:12:49] contratto
+[0:12:49 -> 0:12:50] va bene
+[0:12:50 -> 0:12:52] che cos'è
+[0:12:52 -> 0:12:53] queste sono
+[0:12:53 -> 0:12:54] delle tipologie
+[0:12:54 -> 0:12:55] di contratto
+[0:12:55 -> 0:12:56] che hanno inserito
+[0:12:56 -> 0:12:57] canne cartografia
+[0:12:57 -> 0:12:58] e dps
+[0:12:58 -> 0:12:59] ecc ecc
+[0:12:59 -> 0:13:00] allora
+[0:13:00 -> 0:13:01] si può fare così
+[0:13:01 -> 0:13:02] si può prendere
+[0:13:02 -> 0:13:03] la grafica
+[0:13:03 -> 0:13:04] adesso
+[0:13:04 -> 0:13:05] c'è le tabelle
+[0:13:05 -> 0:13:06] i code
+[0:13:06 -> 0:13:07] che diciamo
+[0:13:07 -> 0:13:08] le strutture
+[0:13:08 -> 0:13:09] si
+[0:13:09 -> 0:13:10] le classifica
+[0:13:10 -> 0:13:11] molte
+[0:13:11 -> 0:13:12] si
+[0:13:12 -> 0:13:13] si
+[0:13:13 -> 0:13:14] gli struttura
+[0:13:14 -> 0:13:15] in seconda
+[0:13:15 -> 0:13:16] delle nostre esigenze
+[0:13:16 -> 0:13:17] dei nostri limiti
+[0:13:17 -> 0:13:18] ...
+[0:13:18 -> 0:13:19] a inifero
+[0:13:19 -> 0:13:20] un modo
+[0:13:20 -> 0:13:21] ma questo
+[0:13:21 -> 0:13:22] come si va
+[0:13:22 -> 0:13:23] a inestare
+[0:13:23 -> 0:13:24] rispetto all'aggiornamento
+[0:13:24 -> 0:13:25] cioè ad esempio
+[0:13:25 -> 0:13:26] il rinnovo
+[0:13:26 -> 0:13:27] del contratto
+[0:13:27 -> 0:13:28] è un nuovo contratto
+[0:13:28 -> 0:13:29] o è quello
+[0:13:29 -> 0:13:29] di ch Beni
+[0:13:29 -> 0:13:30] ma loro
+[0:13:30 -> 0:13:31] quando rinnovano
+[0:13:31 -> 0:13:32] mantengono lo stesso
+[0:13:32 -> 0:13:33] io adesso faccio
+[0:13:33 -> 0:13:34] delle affermazioni
+[0:13:34 -> 0:13:35] finché ho avuto
+[0:13:35 -> 0:13:40] Il contratto rimane lo stesso, cambia non solo la data di scadenza?
+[0:13:40 -> 0:13:42] No, cambia anche il numero.
+[0:13:42 -> 0:13:44] Quindi la commessa cambia sempre?
+[0:13:44 -> 0:13:48] La commessa cambia sempre. Roberto andava a cambiare la commessa di riferimento e la scadenza.
+[0:13:48 -> 0:13:54] Cambia, cambia perché se cambia l'uno all'altro c'è una commessa a modo, quindi se è 25, 25...
+[0:13:54 -> 0:14:01] Però, vuol dire, non hai detto, se lo spostiamo altrove, non hai detto che lo dobbiamo usare allo stesso modo?
+[0:14:01 -> 0:14:04] Esatto, esatto.
+[0:14:04 -> 0:14:06] Assolutamente.
+[0:14:06 -> 0:14:09] Io sarei per dire che...
+[0:14:09 -> 0:14:16] Di gestire i contratti esattamente come venivano gestiti su NAPA?
+[0:14:16 -> 0:14:23] Partire da un contratto, da gestire il contratto, trasferirlo da NAPA a Genius,
+[0:14:23 -> 0:14:25] ma migliorandone la funzione della data.
+[0:14:25 -> 0:14:27] Questo è il database di Genius, non la TSE.
+[0:14:27 -> 0:14:31] Database di Genius, questo solo. Mettere sul database di Genius.
+[0:14:31 -> 0:14:32] Cioè non è che c'è un dato...
+[0:14:32 -> 0:14:34] Non è che c'è un dato che viene nel processo che ti vai a prendere.
+[0:14:34 -> 0:14:36] Questa è un'attività che allora devi sempre...
+[0:14:36 -> 0:14:40] Tu devi inserire il contratto lì per avere un risultato del prodotto che stai facendo.
+[0:14:40 -> 0:14:46] Quindi in questo caso qua se spostiamo tutta questa parte logica direttamente su Genius, lo mettiamo...
+[0:14:46 -> 0:14:49] No, no, per noi non è un problema.
+[0:14:49 -> 0:14:51] Dunque non voglio semplificare la vita a nessuno.
+[0:14:51 -> 0:14:55] Ma facendo questo non c'entra però legato all'offerta che fa il commerciale.
+[0:14:55 -> 0:14:57] Ma questo è dopo.
+[0:14:57 -> 0:14:58] È il post vendita.
+[0:14:58 -> 0:14:59] È la trasformazione.
+[0:14:59 -> 0:15:01] È quando io l'ho venduto.
+[0:15:01 -> 0:15:03] Si può fare tranquillamente secondo me.
+[0:15:03 -> 0:15:08] Per quelli muti di impianto a qualche parte dovrà esserci molto più collegato.
+[0:15:08 -> 0:15:10] Io faccio un contratto di questo tipo.
+[0:15:10 -> 0:15:12] Deve anche scegliere chi è il cliente.
+[0:15:12 -> 0:15:14] Che qua non gli si collega l'impianto.
+[0:15:14 -> 0:15:21] Uno dei 150 impianti si collega, ti dovrai capire a quale contratto è legato.
+[0:15:21 -> 0:15:24] Esatto, la nostra esigenza è...
+[0:15:24 -> 0:15:27] Noi abbiamo il numero commesso e il numero LDK.
+[0:15:27 -> 0:15:28] Basta.
+[0:15:28 -> 0:15:30] Cos'è che non cambia?
+[0:15:30 -> 0:15:33] La commessa non è magica.
+[0:15:33 -> 0:15:34] La LLDK.
+[0:15:34 -> 0:15:37] La commessa del contratto, non è la commessa del cantiere.
+[0:15:37 -> 0:15:39] Tu devi legare la licenza.
+[0:15:39 -> 0:15:41] È l'unica cosa che non cambia.
+[0:15:41 -> 0:15:43] Ma soprattutto se ne hai 150.
+[0:15:43 -> 0:15:45] La commessa origine...
+[0:15:45 -> 0:15:46] No.
+[0:15:46 -> 0:15:48] Allora lo leghiamo in LDK.
+[0:15:48 -> 0:15:52] Perché noi apriamo anche ordini dove non c'è la commessa origine.
+[0:15:52 -> 0:15:53] Certo.
+[0:15:53 -> 0:15:57] Quindi tu devi avere una discriminante che non cambia mai.
+[0:15:57 -> 0:15:58] È la LLDK.
+[0:15:58 -> 0:16:00] È la licenza.
+[0:16:00 -> 0:16:01] Basta.
+[0:16:01 -> 0:16:07] La cosa che non cambia è quella che è associata a quell'impianto e solo a quell'impianto.
+[0:16:07 -> 0:16:08] Sì, sì.
+[0:16:08 -> 0:16:10] Però il numero di contratto viene rinnovato.
+[0:16:10 -> 0:16:16] Ci vorrebbe un contratto origine anche per i contratti, così tu stai comunque...
+[0:16:16 -> 0:16:17] Ma infatti...
+[0:16:17 -> 0:16:18] Esatto.
+[0:16:18 -> 0:16:20] Esiste il contratto origine o no?
+[0:16:20 -> 0:16:22] No, non c'è un contratto origine.
+[0:16:22 -> 0:16:25] Cioè il problema è che, ad esempio, quel qua aveva al tempo anche Roberta.
+[0:16:25 -> 0:16:26] Era questo.
+[0:16:26 -> 0:16:27] Che io ho...
+[0:16:27 -> 0:16:29] Questa è la commessa relativa al contratto.
+[0:16:29 -> 0:16:33] Che vuol dire che ogni volta che faccio assistenza, nel periodo che il contratto è attivo...
+[0:16:33 -> 0:16:34] Uso la commessa.
+[0:16:34 -> 0:16:36] Le ore le devo dare a segnare lì.
+[0:16:36 -> 0:16:38] Non è la commessa origine dell'impianto.
+[0:16:38 -> 0:16:39] Esatto.
+[0:16:39 -> 0:16:40] Wow, ho capito.
+[0:16:40 -> 0:16:41] Cazzo.
+[0:16:41 -> 0:16:43] Perché la commessa origine dell'impianto è chiusa.
+[0:16:43 -> 0:16:44] Non dovrebbe permettere...
+[0:16:44 -> 0:16:52] Perché tu così puoi discriminare per quell'impianto, negli ultimi cinque, sei anni, quanta assistenza
+[0:16:52 -> 0:16:54] hai dato per anno anche.
+[0:16:54 -> 0:16:58] Ah, ci dovrebbe sicuramente in impianto o sulla chiave.
+[0:16:58 -> 0:17:00] O sulla chiave, o comunque sui bill.
+[0:17:00 -> 0:17:01] Il contratto.
+[0:17:01 -> 0:17:02] Il contratto di assistenza.
+[0:17:02 -> 0:17:03] Per quelli multiimpianto dobbiamo appena ottenere l'accessibilità.
+[0:17:03 -> 0:17:04] Beh, in realtà questo sistema era nato subito per dei contratti mono impianto.
+[0:17:04 -> 0:17:05] Il campo cantieri è singolo.
+[0:17:05 -> 0:17:06] Perché se io in campo cantieri avessi una tabella di riferimento...
+[0:17:06 -> 0:17:07] Sì, ma poi cambia.
+[0:17:07 -> 0:17:08] ...cantiere le sue commesse.
+[0:17:08 -> 0:17:09] I cantieri cambiano perché se lo spostano l'impianto...
+[0:17:09 -> 0:17:10] Eh, ma così sono...
+[0:17:10 -> 0:17:11] È sempre la licenza che...
+[0:17:11 -> 0:17:12] Sì, ma poi cambia.
+[0:17:12 -> 0:17:13] ...se lo spostano l'impianto...
+[0:17:13 -> 0:17:14] Sì, ma poi cambia.
+[0:17:14 -> 0:17:15] ...se lo spostano l'impianto...
+[0:17:15 -> 0:17:16] Sì, ma poi cambia.
+[0:17:16 -> 0:17:17] Sì, ma poi cambia.
+[0:17:17 -> 0:17:18] È vero che è la licenza, però te ti chiama e ti dice che dice io sono di Alto Pascio.
+[0:17:18 -> 0:17:19] Esatto.
+[0:17:19 -> 0:17:20] Sì, ma poi cambia.
+[0:17:20 -> 0:17:21] I cantieri cambiano perché se lo spostano l'impianto...
+[0:17:21 -> 0:17:22] Eh, ma così sono...
+[0:17:22 -> 0:17:23] È sempre la licenza che...
+[0:17:23 -> 0:17:24] Sì, è vero che è la licenza, però te ti chiama e ti dice io sono di Alto Pascio.
+[0:17:24 -> 0:17:25] Esatto.
+[0:17:25 -> 0:17:40] E quindi te da qualche parte nell'archivio devi trovare anche...
+[0:17:40 -> 0:17:45] Finché gestiamo 10, 15, 20 impianti, ma tipo Heidelberg tu come fai a capire tutti?
+[0:17:45 -> 0:17:46] Hai del bene?
+[0:17:46 -> 0:17:55] che tutti chiamano Heidelberg, però purtroppo devi andare indietro al ritroso a vedere la commessa origine di chi è.
+[0:17:55 -> 0:17:58] I dati in realtà ci sono.
+[0:17:58 -> 0:18:01] Inerifruibili sono, cioè facilmente.
+[0:18:01 -> 0:18:08] Sì, cioè la difficoltà che hanno loro è quella che qui loro hanno un campo Cartieri che è un campo...
+[0:18:08 -> 0:18:13] E poi questo è quello diciamo lineare standard se va tutto liscio.
+[0:18:13 -> 0:18:15] Se ci sono cazzi...
+[0:18:15 -> 0:18:18] No, non c'è un cazzo, adesso ve lo dirà anche lei.
+[0:18:18 -> 0:18:23] Se un cliente cede l'indicato e cede la licenza...
+[0:18:23 -> 0:18:25] E cosa fa la Liga?
+[0:18:25 -> 0:18:31] Gli passa tutto, solo che dopo noi dobbiamo continuare a dire al cliente di ritornare l'assistenza.
+[0:18:31 -> 0:18:34] Perché poi la licenza è che rispetta l'assistenza.
+[0:18:34 -> 0:18:38] Beh, cioè sarà l'interruzione del contratto attuale e il rinnovo del contratto.
+[0:18:38 -> 0:18:42] Sì, però se ti arrivano i dati in automatico, come fai?
+[0:18:42 -> 0:18:43] Se io muovo...
+[0:18:43 -> 0:18:44] Discriminarlo...
+[0:18:44 -> 0:18:46] Beh, sarà semi-automatico.
+[0:18:46 -> 0:18:50] Non ce la fanno sui carti, la fanno fuori, ma la caccia la dentro voi.
+[0:18:50 -> 0:18:53] Sì, no, ma secondo me ha molto senso così.
+[0:18:53 -> 0:18:56] Signora Leonardo, non ci penso io, faccio software per l'assistenza.
+[0:18:56 -> 0:18:57] No, no.
+[0:18:57 -> 0:18:58] Cosa ha detto?
+[0:18:58 -> 0:18:59] Lo integriamo...
+[0:18:59 -> 0:19:00] C'eri?
+[0:19:00 -> 0:19:02] Sì, ma lo integriamo dentro Genius.
+[0:19:02 -> 0:19:03] Perché?
+[0:19:03 -> 0:19:04] Ma perché?
+[0:19:04 -> 0:19:12] Perché a noi uno dei motivi per la quale stiamo cercando un appiglio è proprio fare tutto il legame LDK, quello, quello, quello.
+[0:19:12 -> 0:19:20] Dopo che abbiamo tutto, tutti i dati, che sia la produzione, l'amministrazione così, è più facilmente fruibile il dato.
+[0:19:20 -> 0:19:26] Qua invece c'ho questo, devo risalire di là, devo far di là e questo è il giro che dovremmo semplificare.
+[0:19:26 -> 0:19:30] E devi esulgere diversi discriminanti in base alle diverse problematiche.
+[0:19:30 -> 0:19:33] Parte, parte sempre da uno, dalla licenza a scalare.
+[0:19:33 -> 0:19:34] Esattamente.
+[0:19:34 -> 0:19:38] Perché la stessa licenza può cambiare da cliente a cliente.
+[0:19:38 -> 0:19:39] Ma tu ma lei...
+[0:19:39 -> 0:19:41] Perché se si rendono gli impianto, la licenza rimane quella cosa.
+[0:19:41 -> 0:19:44] Ma la licenza è quella che ti genera l'auto?
+[0:19:44 -> 0:19:47] No, no, la licenza è quella che abbiamo dato a quell'automazione.
+[0:19:47 -> 0:19:53] Succede che il commerciale vende un'automazione e tiene la licenza vecchia.
+[0:19:53 -> 0:19:55] E però hai cambiato il cliente.
+[0:19:55 -> 0:19:57] Sì, sì, l'hai utilizzato.
+[0:19:57 -> 0:19:59] Io vendo, no?
+[0:19:59 -> 0:20:03] Il contratto di assistenza non sarà più quello di Petrolossi.
+[0:20:03 -> 0:20:04] Esatto.
+[0:20:04 -> 0:20:07] Però è la stessa licenza, quella che era prima.
+[0:20:07 -> 0:20:10] Beh, il suo contratto verrà chiuso, verrà aperto il nuovo contratto.
+[0:20:10 -> 0:20:14] Sì, però se la discriminante è sempre la licenza, quando arriva il dato,
+[0:20:14 -> 0:20:18] arriva la licenza che è legata a un impianto di un altro cliente.
+[0:20:18 -> 0:20:22] Ma non ho detto che il cliente può passare la licenza anche da un impianto all'altro?
+[0:20:22 -> 0:20:24] Quindi devi scalare la discriminante.
+[0:20:24 -> 0:20:26] Cambia anche il cliente.
+[0:20:26 -> 0:20:27] La discriminante non è solo...
+[0:20:27 -> 0:20:28] Vabbè.
+[0:20:28 -> 0:20:29] A me non è un problema.
+[0:20:29 -> 0:20:32] Ma sì, ma si fa tutto questo da...
+[0:20:32 -> 0:20:34] Va bene, quindi, ok.
+[0:20:34 -> 0:20:38] Lo possiamo spostare tranquillamente.
+[0:20:38 -> 0:20:39] No, non è così.
+[0:20:39 -> 0:20:42] Cioè, l'unica cosa, io, come in ogni software,
+[0:20:42 -> 0:20:47] che ci metto becco è cerchiamo di prendere la logica che c'era dietro
+[0:20:47 -> 0:20:51] e se ci sono delle problematiche o delle cose che sono state fatte, miglioriamole.
+[0:20:51 -> 0:20:54] Sennò ci prendiamo dei problemi dietro.
+[0:20:54 -> 0:20:55] Ovvio, è ovvio.
+[0:20:55 -> 0:20:57] Cioè, se ad esempio tu mi dici, guarda,
+[0:20:57 -> 0:21:00] ho avuto un problema con delle ricerche in un certo caso,
+[0:21:00 -> 0:21:02] ci ragioniamo su e...
+[0:21:02 -> 0:21:06] A un certo punto, vedi qua nelle note,
+[0:21:06 -> 0:21:11] ci sono gli impianti.
+[0:21:12 -> 0:21:17] E quindi...
+[0:21:17 -> 0:21:19] Eh, tipo io quelle cose lì, le note,
+[0:21:19 -> 0:21:21] ma le note non si possono gestire in maniera diversa.
+[0:21:21 -> 0:21:22] Sì, sì.
+[0:21:22 -> 0:21:23] Eh, ma, sai, qua abbiamo solo...
+[0:21:23 -> 0:21:25] No, no, no, dico da noi, da noi.
+[0:21:25 -> 0:21:26] No, no, no, da noi, no.
+[0:21:26 -> 0:21:28] C'era commessa di riferimento.
+[0:21:28 -> 0:21:31] Esatto, se la vedi in concreto è una cosa un po'...
+[0:21:31 -> 0:21:35] Ah, prendi App Passion, Val d'Ottavo...
+[0:21:35 -> 0:21:36] Dove lo vedi?
+[0:21:36 -> 0:21:37] Val d'Ottavo.
+[0:21:37 -> 0:21:38] Val d'Ottavo.
+[0:21:38 -> 0:21:40] È un impianto, quello bello.
+[0:21:40 -> 0:21:41] È un impianto di quello bello.
+[0:21:41 -> 0:21:50] Però, quello bello è un cliente che ha, adesso, un impianto e un contratto.
+[0:21:50 -> 0:21:51] Ok, probabilmente...
+[0:21:51 -> 0:21:52] Perché li stiamo facendo adesso,
+[0:21:52 -> 0:21:53] ogni volta che loro glielo vendono,
+[0:21:53 -> 0:21:55] sale l'impianto e il contratto.
+[0:21:55 -> 0:21:58] Il problema che scommergono avanti è che fra un anno,
+[0:21:58 -> 0:22:00] chiamano quello bello e dicono
+[0:22:00 -> 0:22:01] c'è da rinnovare i contratti.
+[0:22:01 -> 0:22:06] E gli fanno una commessa per tutti quei contratti di assistenza lì.
+[0:22:06 -> 0:22:08] Tutti, ti scriveranno tutti gli impianti?
+[0:22:08 -> 0:22:10] Ti farà l'elenco?
+[0:22:10 -> 0:22:11] Beh, tutti gli impianti, perfetto.
+[0:22:11 -> 0:22:14] Allora vuol dire che quel contratto lì parte dall'1 gennaio...
+[0:22:14 -> 0:22:15] C'è già così.
+[0:22:15 -> 0:22:16] ...parte dal 1 gennaio.
+[0:22:16 -> 0:22:18] Prendi il generale albergo, non c'è scritto.
+[0:22:18 -> 0:22:21] Tutti via e concentratore.
+[0:22:21 -> 0:22:23] O ci sarà il rinnovo alla fine di anno.
+[0:22:23 -> 0:22:31] Potrebbe essere che io ho più contratti con una sola commessa,
+[0:22:31 -> 0:22:33] che è l'ordine del cliente.
+[0:22:33 -> 0:22:35] Cioè, potrebbe anche essere una cosa così, eh?
+[0:22:35 -> 0:22:40] Cioè, anziché avere un DCA col numero 750,
+[0:22:41 -> 0:22:48] ho 20 DCA, ma che puntano tutti allo stesso ordine di vendita.
+[0:22:48 -> 0:22:49] Ah, c'è stata, sì.
+[0:22:49 -> 0:22:51] Cioè, questo potrebbe essere una logica che si può ragionare, eh?
+[0:22:51 -> 0:22:52] Ho capito.
+[0:22:52 -> 0:22:54] Cioè, e per leggerla dal punto di vista invece...
+[0:22:54 -> 0:22:56] Ma quanti sono? 5, 6 clienti?
+[0:22:56 -> 0:23:00] Il problema è che quando stai in un'unica con 116 impianti,
+[0:23:00 -> 0:23:05] ti cazzo di venire da lì e buttare 25 impianti.
+[0:23:05 -> 0:23:07] Beh, volendo provoca.
+[0:23:07 -> 0:23:10] No, anche il blocco provoca.
+[0:23:10 -> 0:23:11] Tu tutti gli anni...
+[0:23:11 -> 0:23:12] Ho capito.
+[0:23:12 -> 0:23:14] No, ho capito.
+[0:23:14 -> 0:23:20] Però, quando ne cambia uno, lo andrai a spostare, no?
+[0:23:20 -> 0:23:22] Tutte le volte che cambia lo sposterai.
+[0:23:22 -> 0:23:23] Sì.
+[0:23:23 -> 0:23:27] E durante l'anno, quando succede che vende, ne acquisisco un impianto, no?
+[0:23:27 -> 0:23:33] È il rinnovo di 100 impianti che...
+[0:23:33 -> 0:23:35] Eh, quello sarà automatico, no?
+[0:23:35 -> 0:23:39] Cioè, la prima volta gli dovrai dire questi sono i 100 impianti di in campo e dopo.
+[0:23:39 -> 0:23:41] Però, cioè, a livello di rinnovo...
+[0:23:41 -> 0:23:44] Quello è una logica del dato che si può valutare.
+[0:23:44 -> 0:23:46] Ma a livello di rinnovo o...
+[0:23:46 -> 0:23:55] E in questo modo tu hai anche una ricerca scolastica, cioè una riga per l'impianto.
+[0:23:55 -> 0:23:59] Ecco, quello che vorremmo ottenere. Cioè, tutta la divisione...
+[0:23:59 -> 0:24:03] Sì, però io fermo il prodotto e ci affiltro magari il numero della commessa o quello che sarà...
+[0:24:03 -> 0:24:07] Allora, quello che sarà il numero di litere fiabile di campo, per dire, no?
+[0:24:07 -> 0:24:09] Perché te ne hai una per l'impianto.
+[0:24:09 -> 0:24:10] Sì.
+[0:24:10 -> 0:24:12] E...
+[0:24:12 -> 0:24:16] E apri l'asena a quelle garanti.
+[0:24:16 -> 0:24:17] A quelle garanti.
+[0:24:17 -> 0:24:21] La commessa dell'impianto, il numero della commessa del...
+[0:24:21 -> 0:24:25] Dei contratti di assistenza, poi lo sposti, vedi, si sposta...
+[0:24:25 -> 0:24:26] E cambierà.
+[0:24:26 -> 0:24:29] Cioè, gli abbiamo reg...
+[0:24:29 -> 0:24:32] Abbiamo parlato dei contratti di canoni?
+[0:24:32 -> 0:24:35] Io non c'ho le licenze...
+[0:24:35 -> 0:24:40] Abbiamo parlato di contratti di assistenza, contratti di manutenzione e licenze di aggiornamento.
+[0:24:40 -> 0:24:45] Sono stati accennati come cose che vuole parlare...
+[0:24:45 -> 0:24:46] Canoni cartografici.
+[0:24:46 -> 0:24:47] Cartografia, sì.
+[0:24:47 -> 0:24:49] Come fanno a vedere?
+[0:24:49 -> 0:24:54] Perché loro vogliono vedere i commerciali e questi sono stati aggiunti qua per cercare
+[0:24:54 -> 0:24:59] di dare il minimo di strumento per poter gestire la scadenza dei canoni.
+[0:24:59 -> 0:25:04] Perché ci siamo accorti, non so, l'anno scorso, che c'è un cliente che tornare una
+[0:25:04 -> 0:25:05] con un'altra, eh?
+[0:25:05 -> 0:25:06] Ma no, ma parlando di...
+[0:25:06 -> 0:25:09] Però non è legato all'LDK, non è legato...
+[0:25:09 -> 0:25:11] Sì, sì, per quello non c'è problema.
+[0:25:11 -> 0:25:14] È un contratto che ha una scadenza.
+[0:25:14 -> 0:25:15] Sì, sì, sì.
+[0:25:15 -> 0:25:16] No, ma...
+[0:25:16 -> 0:25:18] Tranquillissimamente, proprio.
+[0:25:18 -> 0:25:21] Per me, secondo me, sono tutte cose facili da fare.
+[0:25:21 -> 0:25:24] Ma che ci potrebbe essere l'LDK, è vero?
+[0:25:24 -> 0:25:26] Vabbè, non esserci.
+[0:25:26 -> 0:25:27] Sì, sì.
+[0:25:27 -> 0:25:28] Su cosa?
+[0:25:28 -> 0:25:31] Potresti avere dei contratti con l'impianto che hanno.
+[0:25:33 -> 0:25:35] Quindi non sono dei contratti di...
+[0:25:35 -> 0:25:36] Perché non vendono solo i batch.
+[0:25:36 -> 0:25:38] O io tutto quello che mi viene, eh?
+[0:25:38 -> 0:25:39] Sì, sì, sì.
+[0:25:39 -> 0:25:40] Poi lo vogliamo, eh?
+[0:25:40 -> 0:25:42] No, beh, è chiaro.
+[0:25:42 -> 0:25:46] Quando hai i batch, allora hai anche l'ausilio del fatto del Branzi.
+[0:25:46 -> 0:25:48] Collega, però anche già di certi...
+[0:25:48 -> 0:25:49] Eh, c'è.
+[0:25:49 -> 0:25:50] Quello c'ha, che c'ha.
+[0:25:50 -> 0:25:51] C'ha un suo mondo.
+[0:25:51 -> 0:25:52] È quello che fa.
+[0:25:52 -> 0:25:53] Gli altri prodotti...
+[0:25:53 -> 0:25:54] È autogestito, quello.
+[0:25:54 -> 0:25:55] Esatto.
+[0:25:55 -> 0:25:56] Avete bisogno di me?
+[0:25:56 -> 0:25:57] Mai.
+[0:25:57 -> 0:25:58] No.
+[0:25:58 -> 0:25:59] Beh, a meno che non hai qualche idea con l'intelligenza artificiale.
+[0:25:59 -> 0:26:00] Eh?
+[0:26:00 -> 0:26:01] No.
+[0:26:01 -> 0:26:02] Non l'ho preghiato.
+[0:26:02 -> 0:26:03] Hai una domanda, Vania?
+[0:26:03 -> 0:26:04] È una roba che si può...
+[0:26:04 -> 0:26:05] No, no, mi hanno risposto.
+[0:26:05 -> 0:26:07] ...pensare.
+[0:26:07 -> 0:26:08] Eh...
+[0:26:08 -> 0:26:09] Se io...
+[0:26:09 -> 0:26:10] Sì.
+[0:26:10 -> 0:26:11] Sì, sì, sì.
+[0:26:11 -> 0:26:12] Sì, sì.
+[0:26:12 -> 0:26:13] Sì, sì, sì.
+[0:26:13 -> 0:26:14] Sì, sì, sì.
+[0:26:14 -> 0:26:15] Sì, sì, sì.
+[0:26:15 -> 0:26:16] Sì, sì, sì.
+[0:26:16 -> 0:26:17] Non c'è nulla da dire.
+[0:26:17 -> 0:26:18] È...
+[0:26:18 -> 0:26:19] Se io ho più righe, è accorpabile in un modo.
+[0:26:19 -> 0:26:20] Invece ho una riga, ma potevo avere due dettagli.
+[0:26:20 -> 0:26:21] Ah, ma poi è il valore di usabilità quello...
+[0:26:21 -> 0:26:22] C'è una volta la gestazione.
+[0:26:22 -> 0:26:23] C'è una base di dati la stessa.
+[0:26:23 -> 0:26:24] C'è una base di dati che non è la stessa, però...
+[0:26:24 -> 0:26:25] Eh, per quello dico che prendiamo giù le tabelle e poi facciamo.
+[0:26:25 -> 0:26:26] Non c'è problema.
+[0:26:26 -> 0:26:27] No, va bene, perché noi in tutto questo...
+[0:26:27 -> 0:26:28] I batch parlando non sarà un problema.
+[0:26:28 -> 0:26:29] Abbiamo tutti i dati possibili.
+[0:26:29 -> 0:26:30] Non sono quelle...
+[0:26:30 -> 0:26:31] Abbiamo tutti i dati possibili.
+[0:26:31 -> 0:26:32] Le opzioni di scienza.
+[0:26:32 -> 0:26:33] Le opzioni di scienza.
+[0:26:33 -> 0:26:44] Per il contratto dell'estudio.
+[0:26:44 -> 0:26:48] Tipologie di contratti inseriti.
+[0:26:48 -> 0:26:50] Adesso no.
+[0:26:50 -> 0:26:51] Tipologia...
+[0:26:51 -> 0:26:56] Dovremmo gestire tutte queste tipologie di contratti?
+[0:26:56 -> 0:26:58] Il tipo...
+[0:26:58 -> 0:27:00] I tipologi dei contratti di servizio.
+[0:27:00 -> 0:27:01] Eh, sì.
+[0:27:01 -> 0:27:03] Dovremmo gestire tutte queste tipologie di contratti o solo quelle che abbiamo..
+[0:27:03 -> 0:27:04] No, no.
+[0:27:04 -> 0:27:13] definito di assistenza, di licenza, di manutenzione, se le portiamo da qua a di là dobbiamo gestire,
+[0:27:13 -> 0:27:20] dobbiamo fare la retropatria, le prendiamo dentro il nostro database, però gestiamo
+[0:27:20 -> 0:27:24] solo quelle che abbiamo definite nelle specifiche le scorse volte, giusto?
+[0:27:24 -> 0:27:31] Vi basta la causale, quello che ci stanno dicendo adesso è gestire anche altre condizioni
+[0:27:31 -> 0:27:37] di contratto. Quindi non vogliono solo una lista delle licenze
+[0:27:37 -> 0:27:43] con questo server, vogliono una lista di tutti i contratti dato in pianto, un cliente, una
+[0:27:43 -> 0:27:50] licenza, un contratto di aggiornamento. Ci sono i contatti di assistenza, 7 giorni
+[0:27:50 -> 0:27:58] su 7, ragioniamo da noi. Noi abbiamo delle causali con cui facciamo
+[0:27:58 -> 0:28:01] offerte ordini e poi fatture, che sono?
+[0:28:02 -> 0:28:08] Automazioni, upgrade, hardware, software, ricambi e servizi.
+[0:28:08 -> 0:28:16] Dentro la causale servizi tu puoi andarti a declinare tutte le tipologie di servizio
+[0:28:16 -> 0:28:24] che offri, che possono essere contratti di assistenza, ore di vettografia, cose del
+[0:28:24 -> 0:28:32] genere, però ragazzi noi possiamo triplicare le causali.
+[0:28:32 -> 0:28:35] Ok.
+[0:28:35 -> 0:28:37] Guarda che è così anche adesso.
+[0:28:37 -> 0:28:45] Quelle lì cosa sono? I dettagli e quindi la tipologia di servizio che tu offri, che rendi.
+[0:28:45 -> 0:28:51] Ci sono dei contratti solo di questo tipo, uno ha un canale cartografico, due, tre con
+[0:28:51 -> 0:28:52] quella ora.
+[0:28:52 -> 0:28:57] Quindi questi sono già la declinazione del servizio.
+[0:28:57 -> 0:28:58] Esatto.
+[0:28:58 -> 0:28:59] Un contratto a ore c'è.
+[0:28:59 -> 0:29:03] E il codice figlio della causale servizio è il codice padre.
+[0:29:03 -> 0:29:04] Sì.
+[0:29:04 -> 0:29:05] Ok.
+[0:29:05 -> 0:29:06] Alla fine sì.
+[0:29:06 -> 0:29:11] Sì però me ne servono uno, me ne posso creare uno spanderno di queste robe qua.
+[0:29:11 -> 0:29:17] A un momento certo, a un momento certo.
+[0:29:17 -> 0:29:25] Hanno creato nel tempo quelle che, come dico, un contratto che ha un anno compreso, quello
+[0:29:25 -> 0:29:32] base, l'assistenza del costruttore che è un contratto che praticamente è aperto.
+[0:29:32 -> 0:29:37] Vabbè a questi si aggiungono il car plan base, essenziale, enterprise.
+[0:29:37 -> 0:29:43] Alla fine si sa, cioè sono parte di quelli.
+[0:29:43 -> 0:29:44] Sì, sì.
+[0:29:44 -> 0:29:50] Ma quello che stavamo dicendo era mettere questa gestione qua dei contratti su Genius
+[0:29:50 -> 0:29:56] affinché tutto il processo di aggiornamento, di gestione sia normale che deve andare a
+[0:29:56 -> 0:29:57] nessuno.
+[0:29:57 -> 0:29:58] Esatto, esatto.
+[0:29:58 -> 0:29:59] E qui nasce da lui.
+[0:29:59 -> 0:30:05] Quindi il car plan c'ha tre modalità, uno base, uno essenziale e uno enterprise.
+[0:30:05 -> 0:30:06] Sì, tre modalità base, internet avanzata.
+[0:30:06 -> 0:30:07] Cioè il nostro server.
+[0:30:07 -> 0:30:08] Sì.
+[0:30:08 -> 0:30:09] Sì.
+[0:30:09 -> 0:30:10] È vero?
+[0:30:10 -> 0:30:14] No, la licenza della gestione del contratto di manutenzione.
+[0:30:14 -> 0:30:15] Ok, ok.
+[0:30:15 -> 0:30:16] Le licenze possono essere…
+[0:30:16 -> 0:30:20] Sono tre tipi che dobbiamo aggiungere rispetto alla distinzione che ci sono già adesso.
+[0:30:20 -> 0:30:25] Però vedo che ogni contratto, quindi ogni causale associata al servizio, quindi ad
+[0:30:25 -> 0:30:35] ogni figlio, ha diverse informazioni che dobbiamo comunque riportare, a parte chi, con, quando,
+[0:30:35 -> 0:30:36] eccetera, eccetera.
+[0:30:36 -> 0:30:37] Sì.
+[0:30:37 -> 0:30:44] Per esempio lo stato.
+[0:30:44 -> 0:30:48] Va bene.
+[0:30:48 -> 0:30:57] Giusto perché quelle informazioni, cioè l'informazione di questa lista, e quindi di questa, che è
+[0:30:57 -> 0:31:05] figlia dell'area grafica del singolo servizio, la devi riportare come logica dentro GD.
+[0:31:05 -> 0:31:10] Sì, no, la cosa che dicevo io era se ci sono delle problematiche, delle cose che si
+[0:31:10 -> 0:31:14] possono migliorare, visto che lo dobbiamo fare ex novo, partendo da quella…
+[0:31:14 -> 0:31:16] Dalla gestione, ce lo diciamo.
+[0:31:16 -> 0:31:19] A livello di logica, secondo me, da migliorare…
+[0:31:19 -> 0:31:20] No, l'usabilità.
+[0:31:20 -> 0:31:21] All'usabilità.
+[0:31:21 -> 0:31:23] Ah no, l'usabilità questo trova voi.
+[0:31:23 -> 0:31:26] Eh beh, no, sì, però dobbiamo prendere i pareri delle…
+[0:31:26 -> 0:31:29] Scusa, tu fai… avrai queste informazioni.
+[0:31:29 -> 0:31:36] Quindi l'utilizzo di queste informazioni è per il… per chi fa assistenza, il fatto
+[0:31:36 -> 0:31:43] di dover andare a ricercare codice cliente o inviato, perché io mi aspetto a Gesù Ginius
+[0:31:43 -> 0:31:45] avrò anche miglioramenti di impianto.
+[0:31:45 -> 0:31:47] Magari la gestione cliente impianto.
+[0:31:47 -> 0:31:50] Dove per impianto avrà codice di esalzioni.
+[0:31:50 -> 0:31:51] Per Dio.
+[0:31:51 -> 0:31:52] Ok?
+[0:31:52 -> 0:31:53] Sì, sì, sì.
+[0:31:53 -> 0:31:54] No, no, no, ho capito.
+[0:31:54 -> 0:32:00] Quindi l'usabilità del nostro amico che deve fare assistenza, sia dal punto di vista
+[0:32:00 -> 0:32:05] di assistenza, ma anche dal commerciale, è quello di ricercare velocemente l'informazione
+[0:32:05 -> 0:32:06] che trova.
+[0:32:06 -> 0:32:07] Sì.
+[0:32:07 -> 0:32:09] Quindi è solo una questione di filtro.
+[0:32:09 -> 0:32:10] L'usabilità di cliente è quello.
+[0:32:10 -> 0:32:11] Ci mettiamo, ci mettiamo anche la, appunto, la correzione.
+[0:32:11 -> 0:32:12] Sì.
+[0:32:12 -> 0:32:14] Ci mettiamo anche la, appunto, la creazione, tutto quanto, eh.
+[0:32:14 -> 0:32:17] Cioè passiamo tutto da NAVA a…
+[0:32:17 -> 0:32:18] Sì, sì, sì.
+[0:32:18 -> 0:32:19] Sì.
+[0:32:19 -> 0:32:20] Sì, sì.
+[0:32:20 -> 0:32:21] Sì.
+[0:32:21 -> 0:32:22] Sì, sì.
+[0:32:22 -> 0:32:23] Sì, sì.
+[0:32:23 -> 0:32:24] Sì, sì.
+[0:32:24 -> 0:32:25] È di volta.
+[0:32:25 -> 0:32:26] Ma diceva, basta che, secondo me, hanno impianto.
+[0:32:26 -> 0:32:27] Allora, il campo note ti aiuta un sacco.
+[0:32:27 -> 0:32:28] L'ha ridato il campo.
+[0:32:28 -> 0:32:29] L'ha ridato il campo.
+[0:32:29 -> 0:32:30] L'ha ridato il campo.
+[0:32:30 -> 0:32:31] Evitate i campi note, grazie.
+[0:32:31 -> 0:32:32] C'è stata un'ultima…
+[0:32:32 -> 0:32:33] No, il campo note quello che è stato gestito, quello che non era gestito, era il campo
+[0:32:33 -> 0:32:34] libero.
+[0:32:34 -> 0:32:35] Allora…
+[0:32:35 -> 0:32:36] Il campo note in un software normale non dovrebbe esistere.
+[0:32:36 -> 0:32:37] Perché il campo note…
+[0:32:37 -> 0:32:38] Beh, dai.
+[0:32:38 -> 0:32:39] Il contratto a ore.
+[0:32:39 -> 0:32:40] Qua c'è un esempio accessato.
+[0:32:40 -> 0:32:41] Il contratto a ore.
+[0:32:41 -> 0:32:42] Hanno comprato dieci ore di assistenza.
+[0:32:42 -> 0:32:43] Che cazzo.
+[0:32:43 -> 0:32:44] Lo gestisco a codice.
+[0:32:44 -> 0:32:45] Lo gestisco con i campi relativi a quello che è un contratto a ore.
+[0:32:45 -> 0:32:46] Questo, il contratto, mi deve dire anche che le ore rimanenti sono due.
+[0:32:46 -> 0:32:47] Sì, le notte mettono le ore rimanenti.
+[0:32:47 -> 0:32:48] Noi, invece, dovremmo mettere il campo che sarà l'ora.
+[0:32:48 -> 0:32:49] Ma no.
+[0:32:49 -> 0:32:50] Ma quello lì sarà una logica di…
+[0:32:50 -> 0:32:51] Ho comprato cinque ore.
+[0:32:51 -> 0:32:52] Ne ho tre.
+[0:32:52 -> 0:32:53] Sì.
+[0:32:53 -> 0:32:54] Sì.
+[0:32:54 -> 0:32:55] Sì.
+[0:32:55 -> 0:32:56] Sì.
+[0:32:56 -> 0:32:57] Sì.
+[0:32:57 -> 0:32:58] Sì.
+[0:32:58 -> 0:32:59] Sì.
+[0:32:59 -> 0:33:00] Sì.
+[0:33:06 -> 0:33:11] Ho rapportini per tre ore e nel mercato, per me, rimangono due.
+[0:33:11 -> 0:33:12] E che cazzo.
+[0:33:12 -> 0:33:13] Esatto.
+[0:33:13 -> 0:33:15] E questa è l'usabilità che mi aspetta.
+[0:33:15 -> 0:33:20] Proprio per questo, abbiamo pensato anche, a detta di quello che dobbiamo fare per il
+[0:33:20 -> 0:33:29] contratto di manutenzione del CPP, in sede di collaudo, di digitalizzare una specie di
+[0:33:29 -> 0:33:30] rapportino.
+[0:33:30 -> 0:33:31] Quello che ti ho mandato.
+[0:33:31 -> 0:33:32] Eh.
+[0:33:32 -> 0:33:33] Digitalizzare.
+[0:33:33 -> 0:33:35] Dovrebbero metterlo tutto in digitale.
+[0:33:35 -> 0:33:39] Digitalizzare un rapportino da parte di chi fa il collaudo, che sia un service, che
+[0:33:39 -> 0:33:40] siamo noi.
+[0:33:40 -> 0:33:41] No, veramente quello lì.
+[0:33:41 -> 0:33:42] Quello in campo.
+[0:33:42 -> 0:33:47] Veramente quello lì servirebbe anche su tutte le altre automazioni, non solo sul batch.
+[0:33:47 -> 0:33:50] No, vabbè, io faccio riferimento a questa cosa qua.
+[0:33:50 -> 0:33:54] Comunque, digitalizzarlo e a fronte anche del contratto attivo, comunque fare tutti
+[0:33:54 -> 0:33:59] i vari intrecci del caso, di dire ok, mi è arrivato, è partito il collaudo, ho i dati
+[0:33:59 -> 0:34:04] dell'impianto, ho lo stato dell'impianto, io vado a vedere per ogni cliente, per ogni
+[0:34:04 -> 0:34:05] relativo impianto.
+[0:34:05 -> 0:34:08] Ho lo stato, collaudo ok, ho queste informazioni, così via.
+[0:34:08 -> 0:34:11] Ci sono anche impianti che abbiamo come ideale.
+[0:34:11 -> 0:34:12] Già.
+[0:34:12 -> 0:34:17] Vabbè, noi facciamo su larga scala, poi quelli che è, in realtà è un'informazione
+[0:34:17 -> 0:34:23] utile per vedere quelli che non gestiamo, cioè che non abbiamo ma sul campo.
+[0:34:23 -> 0:34:24] Perfetto.
+[0:34:24 -> 0:34:25] Cioè, insomma è…
+[0:34:25 -> 0:34:28] Ci sono anche tanti impianti che non…
+[0:34:28 -> 0:34:31] Ok, altre cose che ti vengono in mente su…
+[0:34:31 -> 0:34:32] Ah, il borado.
+[0:34:32 -> 0:34:35] Già, nel caso questa parte qua la possiamo rivedere anche nel prossimo giorno.
+[0:34:35 -> 0:34:36] Il borado e anche la giornata.
+[0:34:36 -> 0:34:43] Il borado oggi, non so se questo l'avete visto, dentro il mouse, cliente bloccato.
+[0:34:43 -> 0:34:45] Ah, sì, sì, sì, questa l'abbiamo già prevista.
+[0:34:45 -> 0:34:46] Cos'è quello?
+[0:34:46 -> 0:34:47] Cliente bloccato.
+[0:34:47 -> 0:34:54] Quando in nave fu bloccato il cliente, era anche cliente, quando tu sei in assistenza…
+[0:34:54 -> 0:34:59] Io sono in assistenza, c'è il contratto attivo, ma è bloccato perché c'è una
+[0:34:59 -> 0:35:00] pendenza.
+[0:35:00 -> 0:35:05] Ma questo qui è un'informazione che deve ricevere Genius da qualche altro…
+[0:35:05 -> 0:35:06] Da gestionare.
+[0:35:06 -> 0:35:07] Da te a sé.
+[0:35:07 -> 0:35:08] Perché c'è anche in te a sé.
+[0:35:08 -> 0:35:10] Però se non c'è in te a sé, non lo so.
+[0:35:10 -> 0:35:13] Però che a sé ha uno stato di…
+[0:35:13 -> 0:35:14] Abilità.
+[0:35:14 -> 0:35:20] Adesso vengo bloccato, non so come si chiama il TSE perché non lo ho mai visto.
+[0:35:20 -> 0:35:26] Domanda, perché un cliente dovrebbe essere bloccato se ha pagato il contratto di assistenza?
+[0:35:26 -> 0:35:34] Perché ha un'altra commessa in essere e non ha fatto il pagamento.
+[0:35:34 -> 0:35:35] All'altra commessa?
+[0:35:35 -> 0:35:36] Sì.
+[0:35:36 -> 0:35:37] Come è successo stamattina.
+[0:35:37 -> 0:35:44] Questa mattina abbiamo un cliente che ci ha fatto due risoluti, non abbiamo niente
+[0:35:44 -> 0:35:50] in corso, non è vero perché c'è un'offerta in corso, per cui lo stato adesso è bloccato.
+[0:35:50 -> 0:35:56] Quindi quell'offerta non va avanti, assistenze su quegli impianti, anche se lui ha pagato
+[0:35:56 -> 0:35:59] il contratto di assistenza, non vanno avanti.
+[0:35:59 -> 0:36:02] Se avessi del materiale da spedire non lo spedisci.
+[0:36:02 -> 0:36:03] Allora spedisci, non fai niente.
+[0:36:03 -> 0:36:04] Cioè si blocca l'attività.
+[0:36:04 -> 0:36:05] Perfetto.
+[0:36:05 -> 0:36:08] Non salda, lo puoi risaldare.
+[0:36:08 -> 0:36:09] Ok.
+[0:36:09 -> 0:36:15] Vedi che qua suddividevano il blocco del cliente e il blocco dell'assistenza.
+[0:36:15 -> 0:36:18] Tant'è che ora si è fatto una roba così.
+[0:36:18 -> 0:36:19] Ok.
+[0:36:19 -> 0:36:20] Cosa c'entra?
+[0:36:20 -> 0:36:24] L'indicazione cliente bloccato non c'è su PS.
+[0:36:24 -> 0:36:25] Sì.
+[0:36:25 -> 0:36:28] Secondo me sì, cioè se la…
+[0:36:28 -> 0:36:31] Non solo, ma in teoria, in teoria.
+[0:36:31 -> 0:36:32] Cioè dovrebbe arrivare…
+[0:36:32 -> 0:36:34] E da chi è sempre che non deve arrivare l'informazione?
+[0:36:34 -> 0:36:36] L'informazione se un cliente è bloccato?
+[0:36:36 -> 0:36:37] Cioè…
+[0:36:37 -> 0:36:38] Della struttura.
+[0:36:38 -> 0:36:39] Sì.
+[0:36:39 -> 0:36:40] Della struttura.
+[0:36:40 -> 0:36:41] Eh?
+[0:36:41 -> 0:36:42] Della struttura.
+[0:36:42 -> 0:36:46] Perché è l'amministrazione che verifica dopo una serie di logiche se…
+[0:36:46 -> 0:36:47] Lo stato del cliente…
+[0:36:47 -> 0:36:48] È lui che lo blocca.
+[0:36:48 -> 0:36:49] È l'amministrazione che lo blocca.
+[0:36:49 -> 0:36:50] Non è né il commerciale, né la produzione, né il comune.
+[0:36:50 -> 0:36:51] Perché l'amministrazione è una regola.
+[0:36:51 -> 0:36:52] Ho fatto una fattura, c'ho una scadenza.
+[0:36:52 -> 0:36:53] Se è con bonifico bancario aspetto una settimana, due settimane, tre settimane, quattro settimane,
+[0:36:53 -> 0:37:00] due settimane dopo di che blocco il cliente e faccio il sollecito.
+[0:37:00 -> 0:37:07] Se ho una ricevuta bancaria e ricevo l'insoluto blocco il cliente e faccio il sollecito.
+[0:37:07 -> 0:37:16] E finché non si risolve quel casino lì ci sono una serie di alert.
+[0:37:16 -> 0:37:19] Per cui c'è l'alert gialla aranciola, gialla bianca, gialla azzurro.
+[0:37:19 -> 0:37:20] È più facile.
+[0:37:20 -> 0:37:21] È più facile.
+[0:37:21 -> 0:37:22] È più facile.
+[0:37:22 -> 0:37:23] Sì.
+[0:37:23 -> 0:37:29] rosso nero che quando si arriva al nero vuol dire che è stato coinvolto
+[0:37:29 -> 0:37:33] l'amministratore delegato e per riattivare il cliente oltre a pagare
+[0:37:33 -> 0:37:46] quello che non ha pagato c'è la tangente. Cos'è la tangente? La tangente è che devono pagare dei soldi per poter...
+[0:37:46 -> 0:37:57] è il fastidio, il fastidio di essere stato... il fastidio di essere disturbato, tipo quello di stamattina
+[0:37:57 -> 0:38:08] quello di stamattina è il fastidio perché è arrivato fino a lui, quindi ha superato i tre livelli ed è arrivato al quarto
+[0:38:08 -> 0:38:09] Stavo guardando...
+[0:38:09 -> 0:38:15] Quindi appunto sì, non è che dobbiamo, ragazzi, solo per dire, non è che dobbiamo riportare la roba che vediamo in questa tabella
+[0:38:15 -> 0:38:17] No, no, no
+[0:38:17 -> 0:38:22] bisogna rinformare le informazioni nella nostra tabella, altre cose no
+[0:38:22 -> 0:38:24] Non è che non solo costruire il lavoro...
+[0:38:24 -> 0:38:31] Devo dire, lo stato del cliente qua vedo che c'è uno stato del cliente, c'è anche un grado di affidabilità
+[0:38:31 -> 0:38:33] Che cazzo, non serve a me
+[0:38:33 -> 0:38:43] Non c'è interesse, a livello di gestionale anche, se io ci stiamo in un certo stato del cliente io provo a fare una lista di strutture
+[0:38:43 -> 0:38:46] Come fai a decidere un grado di affidabilità del cliente?
+[0:38:46 -> 0:38:48] Cioè questo qui dovrebbe essere...
+[0:38:48 -> 0:38:57] inserito dentro come dire un crm che ti dà sulla base delle esperienze che hai fatto con quel
+[0:38:57 -> 0:39:03] cliente definire una sorta di grado di affidabilità dei clienti ma l'assistenza non viene fatta un cazzo
+[0:39:03 -> 0:39:11] vuol dire ai contratti. Ha pagato? C'ha l'assistenza? Esatto. A proposito di questo ok va bene noi gestiamo
+[0:39:11 -> 0:39:18] la parte questa cosa qua e la aggiungiamo alle specifiche vane questa qua poi nel tempo prendiamo
+[0:39:18 -> 0:39:26] ci mette anche la fiamma capiamo i campi capiamo dati a sé dove prenderci dati e capiamo anche le
+[0:39:26 -> 0:39:35] tabelle di nav. Quindi non ce l'hai? No ce la abbiamo da noi noi però per creare la tabella. Mi raccomando
+[0:39:35 -> 0:39:41] razionalizzare le informazioni di questa tabella e renderle usabili. Sì e renderlo utile.
+[0:39:41 -> 0:39:41] Grazie.
+[0:39:41 -> 0:39:50] Tutti i software che ripeto ci metto becco voglio sempre migliorarli quindi non andiamo a fare la
+[0:39:50 -> 0:39:59] stessa cosa. Non ho copiato il Betowin figurati se copio questa cosa qua. Lei non l'avete copiato?
+[0:39:59 -> 0:40:11] No io no. Va bene. E volevo anche parlare per la questione di tele assist perché appunto a fronte di
+[0:40:11 -> 0:40:18] tutte queste cose che ci siamo detti fino adesso è essendo che tele assist è tele cioè sappiamo la
+[0:40:18 -> 0:40:25] situazione di tele assist vogliamo portare qualcosa di tele assist? Cos'è tele assist? Non qualcosa. Non
+[0:40:25 -> 0:40:32] qualcosa. Cioè. No è la mia era una c'era una. Partiamo dal principio. Vediamo come è
+[0:40:32 -> 0:40:40] strutturato il nostro livello di assistenza oggi e come sarà dovrebbe essere domani. Anche con
+[0:40:40 -> 0:40:41] l'implementazione poi.
+[0:40:41 -> 0:40:52] Per quello che avevo già scritto. Vi faccio un panorama. Oggi il livello di assistenza venumale è diciamo così
+[0:40:52 -> 0:40:59] articolato tra una front line e una back line. Front line vuol dire rispondo al telefono, apro il
+[0:40:59 -> 0:41:10] ticket e in teoria viene gestito dovrebbe essere gestito da un management service che lo assegna al
+[0:41:10 -> 0:41:14] tecnico. Quindi ci sono tre livelli.
+[0:41:14 -> 0:41:22] Risposta telefonica, gestione del ticket, assegnazione al lotto. Quindi questa sarebbe l'allogica.
+[0:41:22 -> 0:41:33] E gestione del ticket e? Assegnazione. Allora tu ricevi una richiesta. Chi riceve la richiesta apre il ticket.
+[0:41:33 -> 0:41:44] Quindi una serie di informazioni che mi servono che sono il cliente, l'impianto, il problema, il motivo, dovrei già
+[0:41:44 -> 0:41:51] sapere se il cliente c'ha il contratto. La prima cosa da fare c'ha il contratto di assistenza, si allora ti rispondo.
+[0:41:51 -> 0:41:55] È per quello che io l'ho buttata lì anche per passare te le assiste.
+[0:41:55 -> 0:42:05] Segue quella roba lì. È un filone unico. Però una volta fatta questa attività di verifica al telefono, che è complicata
+[0:42:05 -> 0:42:10] perché rispondere al telefono è una cosa estremamente complicata perché c'hai davanti delle persone che non si
+[0:42:10 -> 0:42:14] parlano neanche l'italiano, capite no? Non sanno neanche quello che dite.
+[0:42:14 -> 0:42:21] Non dicono, non sanno quello che sta succedendo. E poi devi anche capire di che cosa si tratta.
+[0:42:21 -> 0:42:30] Devi anche capire di che cosa si tratta perché sennò tutto l'input che tu dai dentro il, come dire, il ticket è un
+[0:42:30 -> 0:42:39] casino. Però quello che serve associato a questo è un sistema di ticketing che gestisce questo processo.
+[0:42:39 -> 0:42:45] Quindi risposta telefonica, elaborazione del ticket dove in maniera verticale,
+[0:42:45 -> 0:42:54] quel ticket diventa univoco per quella richiesta e si aggiorna automaticamente sulla base del processo
+[0:42:54 -> 0:43:03] di come sta andando. Dopodiché in linea orizzontale quel ticket viene gestito dal service manager che lo
+[0:43:03 -> 0:43:12] assegna al tecnico che lo gestisce e le informazioni del tecnico tornano indietro a chiudere e a corroborare
+[0:43:12 -> 0:43:14] di informazioni il ticket.
+[0:43:16 -> 0:43:18] Quindi vengono completate dal tecnico.
+[0:43:18 -> 0:43:19] Questo è il processo.
+[0:43:19 -> 0:43:23] Poi non è detto che il tecnico lo chiuda, magari diventa un intervento.
+[0:43:23 -> 0:43:28] No, poi dipende dalla natura del ticket che apri.
+[0:43:28 -> 0:43:37] Però il input e output tra l'apertura del ticket e tutte le attività che sono successive dopo l'apertura del ticket
+[0:43:37 -> 0:43:39] devono essere sempre importate dentro il ticket.
+[0:43:39 -> 0:43:41] Sì, ci deve essere un tracciamento temporale della assistenza.
+[0:43:41 -> 0:43:45] Ci deve essere un tracciamento temporale di tutte le attività che sono state fatte.
+[0:43:45 -> 0:43:47] Ok?
+[0:43:47 -> 0:43:54] Sì, a me piacerebbe avere poi la dashboard principale dove per cliente vedi i suoi impianti,
+[0:43:54 -> 0:43:57] le assistenze che le abbiamo fatto e tutto così in cascata.
+[0:43:57 -> 0:43:58] Vabbè, in cascata.
+[0:43:58 -> 0:44:02] Certo, dopo sono solo dati da visualizzare.
+[0:44:02 -> 0:44:15] Quindi in Genius dovrebbe essere associata la gestione dell'assistenza.
+[0:44:15 -> 0:44:19] In questi termini, come ti ho detto io.
+[0:44:19 -> 0:44:21] Cioè facendo...
+[0:44:21 -> 0:44:31] A proposito, essendo che questa cosa qua è un'assegnazione di task, bisogna prevedere anche...
+[0:44:31 -> 0:44:32] L'integrazione.
+[0:44:32 -> 0:44:33] Certo.
+[0:44:33 -> 0:44:36] Bisogna prevedere l'integrazione anche con le ore.
+[0:44:36 -> 0:44:38] E anche con le ore?
+[0:44:38 -> 0:44:44] No, io lo so, sto mettendo solo cose che so già che dobbiamo fare, però le butto lì.
+[0:44:44 -> 0:44:50] Quindi, siccome domani Navigero sparirà, quindi vuol dire che la rilevazione delle ore
+[0:44:50 -> 0:44:53] dovrebbe essere fatta da un altro strumento.
+[0:44:53 -> 0:44:54] Esattamente.
+[0:44:54 -> 0:44:55] Quindi...
+[0:44:55 -> 0:45:01] Quindi quest'altro strumento potrebbe essere il web Minchia,
+[0:45:01 -> 0:45:09] uno start web o un altro sistema di rilevazione, oppure potrebbe essere questo.
+[0:45:09 -> 0:45:14] Però questo deve contenere tutte le commesse, quindi non è il...
+[0:45:14 -> 0:45:15] Il cartellino.
+[0:45:15 -> 0:45:20] Non è il, come dire, il posto giusto dove fare la rilevazione delle ore.
+[0:45:20 -> 0:45:26] Il posto per fare la rilevazione delle ore è il cartellino del dipendente, quindi è lo start web.
+[0:45:26 -> 0:45:29] Allora, mi, perché, cioè, secondo me quello lì è...
+[0:45:29 -> 0:45:31] Tu non hai la commessa...
+[0:45:31 -> 0:45:36] Ho detto start web per dire la gestione delle...
+[0:45:36 -> 0:45:38] E il dispasso di Leandro.
+[0:45:38 -> 0:45:40] E il dispasso di Leandro.
+[0:45:40 -> 0:45:45] Ma non è solo quello, perché nel dispasso di Leandro non c'è mai soltanto l'attività operativa.
+[0:45:45 -> 0:45:49] Qui invece bisogna raccogliere tutta l'informazione aziendale.
+[0:45:49 -> 0:45:54] Legato però anche al personale di elettroondata?
+[0:45:54 -> 0:45:55] Esatto.
+[0:45:55 -> 0:45:59] Al personale di elettroondata, ai service esterni, a...
+[0:45:59 -> 0:46:01] Eh, esatto, è qua che arriva la mia domanda.
+[0:46:01 -> 0:46:04] Questa parte qua la vogliamo tenere separata o dentro?
+[0:46:04 -> 0:46:06] Perché tenerla dentro noi i dati ce li abbiamo già...
+[0:46:06 -> 0:46:08] No, deve essere fuori il Genius.
+[0:46:08 -> 0:46:09] Ok.
+[0:46:09 -> 0:46:16] Quindi Genius fino a che punto lo facciamo arrivare come gestione del personale?
+[0:46:16 -> 0:46:18] Mettiamola così, delle ore del personale.
+[0:46:18 -> 0:46:19] Niente.
+[0:46:19 -> 0:46:21] Genius riceve le ore del personale.
+[0:46:21 -> 0:46:25] Le ore di assistenza che è stata fatta su quel tipo di...
+[0:46:25 -> 0:46:31] Eh, farà interagire, sarà un altro sistema quello delle ore del personale.
+[0:46:31 -> 0:46:35] Dovrebbero interagire, perché teoricamente se io apro un ticket,
+[0:46:35 -> 0:46:40] l'anno che apro un ticket, io faccio l'assistenza e lì digito che ci sono le sue due ore.
+[0:46:40 -> 0:46:45] E ho già il numero della commessa, quelle ore lì le reggia.
+[0:46:45 -> 0:46:47] Il tecnico dopo la sera si deve disegnare le stesse due ore.
+[0:46:47 -> 0:46:48] Eh, no.
+[0:46:48 -> 0:46:50] Perché c'è una cosa che mi raccomando...
+[0:46:50 -> 0:46:53] E' chiaro, eh, che l'appetito viene mangiando, io lo so benissimo, ce le diciamo.
+[0:46:53 -> 0:46:55] No, ma è così che deve funzionare.
+[0:46:55 -> 0:46:57] Ma a me la cosa carina è se si...
+[0:46:57 -> 0:46:58] Significare.
+[0:46:58 -> 0:46:59] Eh, esatto.
+[0:46:59 -> 0:47:03] Se si tiene separata la questione Genius con l'attività personale di elettro-ondata,
+[0:47:03 -> 0:47:09] cioè del personale, sarebbe carino che io le ore effettive le inserisco in un posto.
+[0:47:09 -> 0:47:14] Metti, quindi su Genius, metti che le inserisco in questo altro posto.
+[0:47:14 -> 0:47:16] Su Genius gli arriva il dato del...
+[0:47:16 -> 0:47:18] Tu hai lavorato otto ore.
+[0:47:18 -> 0:47:22] Come le hai fatte? In che commesse le vuoi andare a mettere?
+[0:47:22 -> 0:47:24] Così il personale non le va a inserire mille volte.
+[0:47:24 -> 0:47:28] No, no, quella è una gestione, diciamo, che è un po' diversa.
+[0:47:28 -> 0:47:29] Ah, va bene.
+[0:47:29 -> 0:47:31] Ehm...
+[0:47:31 -> 0:47:37] Allora, qualunque tipo di attività, qualunque tipo di attività che viene fatta,
+[0:47:37 -> 0:47:40] che sia, in questo caso, assistenza,
+[0:47:40 -> 0:47:47] e quindi coinvolge una serie di persone che hanno lavorato per quel contratto, per quella commessa,
+[0:47:47 -> 0:47:49] un tot di ore.
+[0:47:49 -> 0:47:56] Quindi vuol dire che il futuro dell'assist traccia l'indicazione delle ore
+[0:47:56 -> 0:48:00] che quel signorino lì ci ha messo per fare quelle robe.
+[0:48:00 -> 0:48:09] Tutte queste qui devono confluire nel sistema di rilevazione ore per commessa per dipendente.
+[0:48:09 -> 0:48:12] Ah, ok, va bene, quindi anziché da là a lì, da lì a lì...
+[0:48:12 -> 0:48:17] No, infatti deve essere proprio... ma questo anche per le commesse, no?
+[0:48:17 -> 0:48:23] Cioè, se il lavoro sul book, la programmazione...
+[0:48:23 -> 0:48:24] Ah, bello.
+[0:48:24 -> 0:48:29] Mi deve arrivare tutto in automatico dentro un contenitore montale
+[0:48:29 -> 0:48:32] che io a fine mese vado a fare i cartellini senza grazia.
+[0:48:32 -> 0:48:37] C'è già un sostituto per l'utilità delle...
+[0:48:37 -> 0:48:39] Eh?
+[0:48:39 -> 0:48:44] No, dico, non c'è già un'idea di cosa sostituirà Nav e...
+[0:48:44 -> 0:48:45] C'è, c'è già.
+[0:48:45 -> 0:48:46] C'è?
+[0:48:46 -> 0:48:48] Ma non si può dire.
+[0:48:48 -> 0:48:49] C'è già.
+[0:48:49 -> 0:48:50] Non mi preoccupa.
+[0:48:50 -> 0:48:51] C'è già.
+[0:48:51 -> 0:48:52] Non ci preoccupa.
+[0:48:52 -> 0:48:53] Non è un problema.
+[0:48:53 -> 0:48:54] Ok, quindi...
+[0:48:54 -> 0:48:57] Non c'è... non è dentro un futuro Nav questo qui, mettiamola così.
+[0:48:57 -> 0:49:01] Vabbè, mettici anche un'API a cui si può collegare a Genius.
+[0:49:01 -> 0:49:02] Ma questo sicuro?
+[0:49:02 -> 0:49:03] Questo sicuro?
+[0:49:03 -> 0:49:04] C'è già.
+[0:49:04 -> 0:49:05] L'ho già previsto.
+[0:49:05 -> 0:49:06] Beh.
+[0:49:06 -> 0:49:09] Allora, la parte di... va bene, quindi Genius scambia le ore...
+[0:49:09 -> 0:49:15] Io, anni fa, avevamo delle applicazioni su PC che bisognava lavorare su questa commessa qua.
+[0:49:15 -> 0:49:16] È la più lunga.
+[0:49:16 -> 0:49:17] È la più lunga.
+[0:49:17 -> 0:49:18] È la più lunga.
+[0:49:18 -> 0:49:19] È la più lunga.
+[0:49:19 -> 0:49:20] Quindi, tu l'hai già lavorata.
+[0:49:20 -> 0:49:21] Continua a tenere...
+[0:49:21 -> 0:49:22] Era uguale per tutti e non vale sempre.
+[0:49:22 -> 0:49:23] Se tu la chiudevi, tu avevi già le ore pronte e facevi l'assistenza.
+[0:49:23 -> 0:49:24] Eh, beh sì.
+[0:49:24 -> 0:49:26] Se tu facevi l'assistenza, dentro trovavi già le ore che avevi registrato...
+[0:49:26 -> 0:49:27] È quello che voglio ottenere.
+[0:49:27 -> 0:49:28] È quello che voglio inserire...
+[0:49:28 -> 0:49:29] Ma non lo puoi fare in Genius.
+[0:49:29 -> 0:49:30] Cioè...
+[0:49:30 -> 0:49:31] No, no, no, no.
+[0:49:31 -> 0:49:32] Non da fare in Genius.
+[0:49:32 -> 0:49:33] Lo devi fare con un'applicazione.
+[0:49:33 -> 0:49:34] No, no, non da fare in Genius.
+[0:49:34 -> 0:49:37] Ma che in Genius mandi i dati a questa applicazione esterna.
+[0:49:37 -> 0:49:42] No, no, non da fare in Genius, ma che Genius mandi i dati a questa applicazione esterna.
+[0:49:43 -> 0:49:50] Le ore elaborate di qualsiasi reparto o persona all'interno dell'elettronata matura una serie
+[0:49:50 -> 0:49:58] di eventi, che sono sì le ore o comunque il tempo impegnato per una commessa o per
+[0:49:58 -> 0:50:01] un'attività, ma soprattutto per l'elaborazione dei cartellini.
+[0:50:03 -> 0:50:05] Esatto, di quello che facciamo adesso con NABBA.
+[0:50:05 -> 0:50:20] Adesso facciamo un ibrido, lo facciamo quattro volte, senza gli interventi, te li fuori, cacci dentro,
+[0:50:20 -> 0:50:28] cioè è una cosa, quindi bisogna togliere dal concetto di Navision la rilevazione delle ore,
+[0:50:28 -> 0:50:29] non serve un cazzo di dentro.
+[0:50:29 -> 0:50:34] L'abbiamo messo solo per una questione di vicenza, perché si poteva fare anche in TSE,
+[0:50:34 -> 0:50:37] ma non avendo le vicenze per il momento non è andato.
+[0:50:37 -> 0:50:44] Io ho questa cosa qui ancora non l'ho capita, ma prima o poi la capirò.
+[0:50:45 -> 0:50:45] Che cosa?
+[0:50:46 -> 0:50:48] Questo discorso di licenze.
+[0:50:49 -> 0:50:55] Perché se devo fare un interno a Team System bisogna comprare le licenze per tutti.
+[0:50:59 -> 0:51:01] Non ho capito le licenze.
+[0:51:01 -> 0:51:04] Per usare Team System ci vuole le licenze, no?
+[0:51:04 -> 0:51:06] Ma perché lo devo inserire in Team System?
+[0:51:06 -> 0:51:08] Ma infatti ti ho detto.
+[0:51:08 -> 0:51:10] Adesso le ore inserite.
+[0:51:10 -> 0:51:12] Le ore inserite in Nav passano su Team System.
+[0:51:13 -> 0:51:17] La base data delle ore lavorate adesso è in Team System.
+[0:51:18 -> 0:51:21] Ma vabbè, non è questo l'obiettivo.
+[0:51:21 -> 0:51:23] Non è questo l'obiettivo.
+[0:51:24 -> 0:51:30] Quindi, pertanto cerchiamo di andare a semplificare l'inserimento delle ore anche per la parte di assistenza.
+[0:51:30 -> 0:51:34] Noi per ora prevediamo le ore di assistenza per quella cosa lì.
+[0:51:34 -> 0:51:40] Quello che serve dentro questo applicativo che state creando è la tracciabilità dei contratti di assistenza,
+[0:51:40 -> 0:51:47] è un applicativo di fianco per la gestione delle assistenze collegate ai contratti attivi.
+[0:51:47 -> 0:51:49] Quindi quello che fa adesso Teleassist.
+[0:51:49 -> 0:51:50] Esatto.
+[0:51:50 -> 0:51:53] Sì, si tratta di analizzare un po' le assistenze, le sue funzionalità, di migliorare.
+[0:51:53 -> 0:51:55] Questo è quello che serve.
+[0:51:55 -> 0:52:03] Poi, quello che è l'output di questo sistema andrà a finire in più sistemi.
+[0:52:03 -> 0:52:09] Andrà a finire in quello delle ore, in quello delle commesse, in Team System.
+[0:52:09 -> 0:52:10] Certo.
+[0:52:10 -> 0:52:15] C'è una varietà di informazioni.
+[0:52:15 -> 0:52:18] Però questo è quello che deve fare.
+[0:52:18 -> 0:52:21] Ok.
+[0:52:21 -> 0:52:26] Altrimenti non arriviamo in fondo a niente.
+[0:52:26 -> 0:52:31] E chiaramente cosa dobbiamo fare in questo momento?
+[0:52:31 -> 0:52:35] Dobbiamo mantenere la retrocompatibilità con i sistemi attuali.
+[0:52:35 -> 0:52:36] E va bene.
+[0:52:36 -> 0:52:42] Perché sennò perdiamo di vista le informazioni.
+[0:52:42 -> 0:52:44] In questo caso è tutto nuovo.
+[0:52:44 -> 0:52:46] Quindi non devi fare...
+[0:52:46 -> 0:52:52] L'unica retrocompatibilità sono sull'output che ti vengono fuori da quello che usiamo adesso.
+[0:52:52 -> 0:52:54] Eh, ma questo importiamo i dati, abbiamo già fatto.
+[0:52:54 -> 0:52:55] E basta.
+[0:52:55 -> 0:52:56] Cioè, quello è il problema.
+[0:52:56 -> 0:52:57] Cosa?
+[0:52:57 -> 0:53:00] Di questo.
+[0:53:00 -> 0:53:01] Dici di no?
+[0:53:01 -> 0:53:02] Ho detto...
+[0:53:02 -> 0:53:04] Importare i dati...
+[0:53:04 -> 0:53:10] Ho detto apre la maschera, campo per campo, capire che cos'è, cosa ci serve e qual è il modo da fare.
+[0:53:10 -> 0:53:12] Importarla abominamente non è...
+[0:53:12 -> 0:53:13] No!
+[0:53:13 -> 0:53:14] Guarda, per Dio.
+[0:53:14 -> 0:53:15] No.
+[0:53:15 -> 0:53:17] Tutti quei dati lì sono grafici.
+[0:53:17 -> 0:53:18] Ma no, io...
+[0:53:18 -> 0:53:19] No, no, era inteso.
+[0:53:19 -> 0:53:25] La base di quella tabella lì è numero del contratto, commessa di riferimento...
+[0:53:25 -> 0:53:28] No, no, non tutto intendo dire.
+[0:53:28 -> 0:53:33] Dopo aver fatto l'analisi, aver capito le colonne e tutto quanto, capiamo quali dati importare.
+[0:53:33 -> 0:53:35] Importo i dati vuol dire facciamo analisi.
+[0:53:35 -> 0:53:38] Facciamo una prova e ne vediamo se ti accorgi che...
+[0:53:38 -> 0:53:39] Sì, sì, sì, sì.
+[0:53:39 -> 0:53:40] Ma sicuramente, ma...
+[0:53:40 -> 0:53:42] Si fa la compilazione di un ordine.
+[0:53:42 -> 0:53:43] Sì.
+[0:53:43 -> 0:53:44] Esatto.
+[0:53:44 -> 0:53:45] No, va bene.
+[0:53:45 -> 0:53:46] No, va bene.
+[0:53:46 -> 0:53:47] Noi facciamo così.
+[0:53:47 -> 0:53:51] Ci fermiamo fino all'inserimento delle ore da parte dell'operatore per quell'assistenza
+[0:53:51 -> 0:53:52] lì.
+[0:53:52 -> 0:53:58] Dovrebbero essere rilevate in automatico dentro il futuro dell'assistenza.
+[0:53:58 -> 0:54:03] Noi possiamo fare anche che facciamo come facciamo con il giro automatico, però non
+[0:54:03 -> 0:54:04] lo usiamo.
+[0:54:04 -> 0:54:05] Sì, con il giro.
+[0:54:05 -> 0:54:06] Se qualcuno dice inizio questo giro...
+[0:54:06 -> 0:54:07] Inizio attività, fine.
+[0:54:07 -> 0:54:08] Inizio attività...
+[0:54:08 -> 0:54:09] Però poi se uno cazzeggia...
+[0:54:09 -> 0:54:10] No, no, no.
+[0:54:10 -> 0:54:11] Poi si andrà a verificare.
+[0:54:11 -> 0:54:12] Lo faccio anche adesso.
+[0:54:12 -> 0:54:13] Sì.
+[0:54:13 -> 0:54:14] Sì.
+[0:54:14 -> 0:54:21] Adesso ti dicono a cazzo 20 ore all'anima del piffero.
+[0:54:21 -> 0:54:22] Tu prova a cominciare.
+[0:54:22 -> 0:54:27] Almeno così dopo, magari se c'è qualche dubbio, vai a verificare.
+[0:54:27 -> 0:54:28] Ok, hai messo...
+[0:54:28 -> 0:54:31] Ci hai messo 4 ore per fare una determinata cosa.
+[0:54:31 -> 0:54:33] Mi spieghi che cosa hai fatto?
+[0:54:33 -> 0:54:36] Mi dai il dettaglio di quello che hai fatto?
+[0:54:36 -> 0:54:42] Dopo la quinta volta che ho matchato l'Excel di Teleassist con le ore dichiarate dell'assistenza
+[0:54:42 -> 0:54:43] gli ero dato a mucchi perché...
+[0:54:43 -> 0:54:45] Ah, quindi questa cosa qua...
+[0:54:45 -> 0:54:50] Perché io ti ho dato un ticket per fare 8 ore di assistenza e tu ne hai segnato 16.
+[0:54:50 -> 0:54:51] E le altre 8?
+[0:54:51 -> 0:54:52] Assistenza interna, assistenza...
+[0:54:52 -> 0:54:53] Perché qui c'è...
+[0:54:53 -> 0:54:54] Assistenza...
+[0:54:54 -> 0:54:55] Allora, perché c'è un problema di fondo.
+[0:54:55 -> 0:54:56] Hai capito?
+[0:54:56 -> 0:54:57] Come cazzo faccio?
+[0:54:57 -> 0:54:58] C'è un problema di fondo.
+[0:54:58 -> 0:54:59] Come fai?
+[0:54:59 -> 0:55:00] Il problema di fondo qual è?
+[0:55:00 -> 0:55:01] Che dobbiamo giustificare le 8 ore al giorno, dentro una vision.
+[0:55:01 -> 0:55:02] Cioè, quello è un problema che è un'altra natura.
+[0:55:02 -> 0:55:03] Noi abbiamo una vision.
+[0:55:03 -> 0:55:04] Noi abbiamo una vision.
+[0:55:04 -> 0:55:05] Noi abbiamo una vision.
+[0:55:05 -> 0:55:06] Noi abbiamo una vision.
+[0:55:06 -> 0:55:07] Noi abbiamo una vision.
+[0:55:07 -> 0:55:08] Noi abbiamo una vision.
+[0:55:08 -> 0:55:09] Noi abbiamo una vision.
+[0:55:09 -> 0:55:10] Noi abbiamo una vision.
+[0:55:10 -> 0:55:14] E' un problema che è un'altra natura.
+[0:55:14 -> 0:55:15] Noi giustifichiamo l'assistenza.
+[0:55:15 -> 0:55:16] Non hai capito?
+[0:55:16 -> 0:55:24] Le persone, oggi, che vanno a inserire le ore in Nav, hanno l'unico obiettivo quello
+[0:55:24 -> 0:55:26] di giustificare 8 ore.
+[0:55:26 -> 0:55:31] Ma secondo te io passo 8 ore a gestire, a progettare, a fare commesse?
+[0:55:31 -> 0:55:38] E allora mi dovresti rilevare anche quanto tempo ti sei messo a chiacchierare, quanto
+[0:55:38 -> 0:55:40] tempo sei stata alla macchina del caffè.
+[0:55:40 -> 0:55:44] non è possibile, quindi è un obiettivo diverso
+[0:55:44 -> 0:55:51] se ci soffermiamo sulla misurare il minuto in cui le persone
+[0:55:51 -> 0:55:54] non ha senso, non è quello il problema
+[0:55:54 -> 0:56:00] non me ne frega un cazzo, le ore, io ti pago 40 ore alla settimana
+[0:56:00 -> 0:56:03] e sono 40 ore alla settimana, però in queste 40 ore alla settimana
+[0:56:03 -> 0:56:06] devo sapere dove hai lavorato sulle commesse
+[0:56:06 -> 0:56:11] perché devo fare un'analisi economica di quello che è stato fatto
+[0:56:11 -> 0:56:13] quello è l'obiettivo
+[0:56:13 -> 0:56:21] quindi vuol dire che i dipendenti non devono andare a segnare le ore
+[0:56:21 -> 0:56:23] per giustificarle 8 ore al giorno
+[0:56:23 -> 0:56:30] ce l'ha la lista percentuale, però te lo dice su 40 ore quante sono di produttività
+[0:56:30 -> 0:56:35] non mi interessa, io ce l'ho, devo pagarti 40 ore alla settimana
+[0:56:35 -> 0:56:35] grazie a me ne frega
+[0:56:35 -> 0:56:36] no, no
+[0:56:36 -> 0:56:39] però devono mettere poi fine, se non mettiamo la cosa automatica
+[0:56:39 -> 0:56:39] devono mettere fine
+[0:56:39 -> 0:56:42] quelle ore lì dove sono state impiegate
+[0:56:42 -> 0:56:48] mi serve sapere, da un punto di vista, per fare un'analisi economico-finanziaria
+[0:56:48 -> 0:56:51] delle attività e delle commesse che facciamo per l'elettroandata
+[0:56:51 -> 0:56:54] che cosa abbiamo fatto, quello che mi serve
+[0:56:54 -> 0:56:59] non giustificare, perché se no sai cosa succede con me adesso
+[0:56:59 -> 0:57:03] si creano delle commesse, delle punti generici
+[0:57:03 -> 0:57:06] IntHatch 2026
+[0:57:06 -> 0:57:06] IntHatch 2026
+[0:57:06 -> 0:57:08] e c'è il mare lì dentro
+[0:57:08 -> 0:57:11] esatto, subito se non c'è, poi quando ci vai a vedere
+[0:57:11 -> 0:57:14] ma che cazzo me ne frega me
+[0:57:14 -> 0:57:16] non mi interessa
+[0:57:16 -> 0:57:19] io sto zitto perché ormai la mia 21 più allegita
+[0:57:19 -> 0:57:21] hai capito, non mi interessa
+[0:57:21 -> 0:57:24] esatto, a proposito, ma Genius ce l'ha una commessa?
+[0:57:26 -> 0:57:26] no
+[0:57:26 -> 0:57:29] una commessa per giustificare le ore
+[0:57:29 -> 0:57:30] 27 a 10
+[0:57:30 -> 0:57:33] metterla su un badge
+[0:57:33 -> 0:57:35] no, c'è anche questa annuncia
+[0:57:35 -> 0:57:36] badge
+[0:57:36 -> 0:57:38] guarda che ti venderà un prodotto
+[0:57:38 -> 0:57:40] tu dici una roba sempre a fondo eh questa
+[0:57:40 -> 0:57:42] metterà un prodotto importante
+[0:57:42 -> 0:57:44] non finirà mai, quindi
+[0:57:44 -> 0:57:49] eh sì, però è una commessa interna
+[0:57:49 -> 0:57:52] perché non trova un cliente che te lo paga
+[0:57:52 -> 0:57:54] cioè, però è una commessa
+[0:57:54 -> 0:57:56] per questo
+[0:57:56 -> 0:57:58] io capisco che c'è un legame con i badge
+[0:57:58 -> 0:58:00] ma in realtà stiamo parlando di cose che sono
+[0:58:00 -> 0:58:03] è una commessa interna
+[0:58:03 -> 0:58:05] va bene, però
+[0:58:05 -> 0:58:07] se apriamo una commessa interna
+[0:58:07 -> 0:58:08] va bene, però se apriamo una commessa interna
+[0:58:08 -> 0:58:10] io voglio avere una documentazione
+[0:58:10 -> 0:58:11] quindi voglio sapere
+[0:58:12 -> 0:58:16] progetto, oggetto, finalità
+[0:58:17 -> 0:58:19] obiettivi, tempistiche
+[0:58:19 -> 0:58:21] risultati, cioè voglio avere
+[0:58:21 -> 0:58:23] una cartella di progetto
+[0:58:23 -> 0:58:25] dove domani se io muoio
+[0:58:25 -> 0:58:26] viene qualcuno
+[0:58:26 -> 0:58:27] e dice
+[0:58:27 -> 0:58:29] ma che ca** avete combinato qua dentro?
+[0:58:29 -> 0:58:30] c'è Enrico
+[0:58:30 -> 0:58:33] Enrico, il suo ruolo è quello
+[0:58:33 -> 0:58:36] noi comunque a livello di documentazione di questi incontri
+[0:58:36 -> 0:58:37] con loro abbiamo già fatto
+[0:58:37 -> 0:58:46] fatto la pagina Confluence e così via. No, la domanda che ti ho fatto io è se facciamo la pagina Confluence. Per me sì, adesso le sto segnando subito.
+[0:58:46 -> 0:58:51] Io non mi sento di essere qui e il mio tempo lo rende coi becci. Ma capisci che non lo deve fare il tecnico questa
+[0:58:51 -> 0:58:58] documentazione perché altrimenti parla in tecnicese e non ci capisce nessuno. Parla lei. Deve essere fatto
+[0:58:58 -> 0:59:18] da una figura ibrida. Ibrida? Che partendo dalla documentazione del tecnico la renda fruibile a persone come
+[0:59:18 -> 0:59:27] Righetto e Cistaro. Vabbè per loro quindi, io non c'entro in... Ah no, lo dovete fare voi. No, va benissimo, quindi
+[0:59:27 -> 0:59:29] ingolmiamo dentro Teleassist, ho capito.
+[0:59:29 -> 0:59:30] No, i ragazzi sono bravi.
+[0:59:30 -> 0:59:32] I ragazzi sono bravi, documentano. Lo so, lo so.
+[0:59:32 -> 0:59:37] Se mandano una documentazione meno tecnica, ok.
+[0:59:37 -> 0:59:41] Ma Teleassist che cos'è?
+[0:59:41 -> 0:59:45] Teleassist è una cosa schifosa.
+[0:59:45 -> 0:59:49] Sì, è una piattaforma per gestire i ticket dell'assistenza e inviare...
+[0:59:49 -> 0:59:51] Che stanno a tempo.
+[0:59:51 -> 0:59:54] Un programma scritto in cosa?
+[0:59:54 -> 0:59:56] Ma che ha?
+[0:59:56 -> 0:59:57] Il programma.
+[0:59:57 -> 0:59:59] In Visualverti più o meno.
+[0:59:59 -> 1:00:00] No, no, no.
+[1:00:00 -> 1:00:01] No, no, no.
+[1:00:01 -> 1:00:02] È nostro?
+[1:00:02 -> 1:00:03] È nostro.
+[1:00:03 -> 1:00:07] Mai usato. Lo stiamo usando da qualche anno.
+[1:00:07 -> 1:00:08] Dal 2023.
+[1:00:08 -> 1:00:13] Dal 2023. Perché non avevamo traccia proprio di che cosa facevamo in assistenza.
+[1:00:13 -> 1:00:17] Inizialmente è andato per quello, poi è stato abbandonato, tanto non registrava nessuno,
+[1:00:17 -> 1:00:22] poi dopo abbiamo... No, è un programma che ha 15 anni.
+[1:00:22 -> 1:00:28] Però, per rispondere anche a una domanda che mi aveva fatto Enrico, la gestione dell'assistenza
+[1:00:28 -> 1:00:31] è una cosa seria, molto seria.
+[1:00:31 -> 1:00:38] Se viene gestita a cazzo come adesso, no, non va bene, non va bene.
+[1:00:38 -> 1:00:39] A cazzo?
+[1:00:39 -> 1:00:40] Cosa è a cazzo?
+[1:00:40 -> 1:00:48] No, è a cazzo, è a cazzo perché non è tracciata, non è documentata, non è proceduralizzata
+[1:00:48 -> 1:00:51] e quindi deve essere gestita in maniera corretta.
+[1:00:51 -> 1:00:52] Certo.
+[1:00:52 -> 1:00:53] Capito?
+[1:00:53 -> 1:00:56] Poi io voglio avere un manager service.
+[1:00:56 -> 1:00:59] Io non voglio avere qualcuno che a tempo perso...
+[1:00:59 -> 1:01:00] Ad interim.
+[1:01:00 -> 1:01:03] ...a tempo perso faccia queste attività qua.
+[1:01:03 -> 1:01:07] Non serve un tecnico per fare il manager service, hai capito?
+[1:01:07 -> 1:01:14] Cioè, è una persona gestionale che una volta capito il progetto, gestisce le varie attività che ci sono.
+[1:01:14 -> 1:01:18] A te un'indicazione te l'avevo data.
+[1:01:18 -> 1:01:19] Sì.
+[1:01:19 -> 1:01:26] Allora, va bene, noi pian pianino adesso, giusto anche per dare merito a loro perché si stanno impegnando in questo progetto,
+[1:01:26 -> 1:01:28] hanno iniziato a creare i vari documenti.
+[1:01:28 -> 1:01:29] Loro che è uno?
+[1:01:29 -> 1:01:30] C'è Lorenzo che è a casa.
+[1:01:30 -> 1:01:31] Ah, c'è Lorenzo.
+[1:01:31 -> 1:01:32] Cioè, intermesso.
+[1:01:32 -> 1:01:37] E stanno iniziando a creare i vari documenti, le varie documentazioni e così via.
+[1:01:37 -> 1:01:39] Non mi faccio un cazzo, te lo dico.
+[1:01:39 -> 1:01:40] Perché?
+[1:01:40 -> 1:01:44] E poi abbiamo iniziato anche a creare i vari mock-up.
+[1:01:44 -> 1:01:46] Però sono work in progress quindi...
+[1:01:46 -> 1:01:47] Stai usando Blazor?
+[1:01:47 -> 1:01:48] No.
+[1:01:48 -> 1:01:49] Cos'è?
+[1:01:49 -> 1:01:50] No.
+[1:01:50 -> 1:01:53] Questa è Visifly, tipo Visily, mi sembra.
+[1:01:53 -> 1:01:54] Visily?
+[1:01:54 -> 1:01:55] No.
+[1:01:55 -> 1:02:00] È un'altra intelligenza artificiale che crea dei mock-up attraverso un prompt, però
+[1:02:00 -> 1:02:03] attraverso solo immagini, non sono interagibili come per esempio...
+[1:02:03 -> 1:02:05] Non è quella che sto usando io.
+[1:02:05 -> 1:02:07] No, no.
+[1:02:07 -> 1:02:08] Mi pare di no.
+[1:02:08 -> 1:02:11] Perché non riesco a far partire quella di Lorenzo.
+[1:02:11 -> 1:02:13] Eh, ce l'ha solo Lorenzo il suo.
+[1:02:13 -> 1:02:16] Eh, ma perché parte dal PC, non lo conosco.
+[1:02:16 -> 1:02:20] Vabbè, comunque abbiamo iniziato in base alle specifiche che abbiamo preso insieme a
+[1:02:20 -> 1:02:21] me.
+[1:02:21 -> 1:02:23] Quindi non è il Figma questo qui, no?
+[1:02:23 -> 1:02:24] No, no.
+[1:02:24 -> 1:02:25] Visily, con la Y.
+[1:02:25 -> 1:02:26] Ok.
+[1:02:26 -> 1:02:27] Abbiamo iniziato a...
+[1:02:27 -> 1:02:28] Claudio li legge.
+[1:02:28 -> 1:02:29] Eh?
+[1:02:29 -> 1:02:30] Claudio li legge e te li fa.
+[1:02:30 -> 1:02:38] Un giorno ti insegno un'altra cosa di Claudio che puoi fare per queste cose.
+[1:02:38 -> 1:02:39] Eh, vabbè, vabbè.
+[1:02:39 -> 1:02:41] Comunque, stiamo iniziando a fare robe.
+[1:02:41 -> 1:02:46] Ecco, poi pian pianino appena integriamo anche queste informazioni e presentiamo un
+[1:02:46 -> 1:02:49] mock-up delineato di tutto e basta.
+[1:02:49 -> 1:02:50] Grande spreco.
+[1:02:50 -> 1:02:51] Avete ancora molto?
+[1:02:51 -> 1:02:52] Grande spreco.
+[1:02:52 -> 1:02:53] Cosa serve?
+[1:02:53 -> 1:02:54] La saletta.
+[1:02:54 -> 1:02:55] Noi l'avevamo aperta.
+[1:02:55 -> 1:02:56] Vabbè, fatte una saletta tutta a due.
+[1:02:56 -> 1:02:57] Ecco.
+[1:02:57 -> 1:02:58] Allora, questa è l'intervento.
+[1:02:58 -> 1:02:59] Ecco.
+[1:02:59 -> 1:03:00] Ecco.
+[1:03:00 -> 1:03:01] No, no, no, stiamo...
+[1:03:01 -> 1:03:02] No, abbiamo finito.
+[1:03:02 -> 1:03:03] No, abbiamo finito, abbiamo finito.
+[1:03:03 -> 1:03:04] No, abbiamo finito, abbiamo finito.
+[1:03:04 -> 1:03:05] No, abbiamo finito, abbiamo finito.
+[1:03:05 -> 1:03:06] No, ho capito.
+[1:03:06 -> 1:03:07] Però a me serve la documentazione con le finalità del progetto.
+[1:03:07 -> 1:03:08] Quindi posso creare il progetto interno?
+[1:03:08 -> 1:03:09] Sì.
+[1:03:09 -> 1:03:10] Cos'ha?
+[1:03:10 -> 1:03:11] Cos'ha?
+[1:03:11 -> 1:03:12] Cos'ha?
+[1:03:12 -> 1:03:13] 26 int, 0 scarto.
+[1:03:13 -> 1:03:14] No, no, no, è giustamente un tipo project charter.
+[1:03:14 -> 1:03:15] Allora, così.
+[1:03:15 -> 1:03:16] Cos'è?
+[1:03:16 -> 1:03:17] 80.
+[1:03:17 -> 1:03:18] Che cos'è?
+[1:03:18 -> 1:03:19] Stavano...
+[1:03:19 -> 1:03:20] Cazzagiati.
+[1:03:20 -> 1:03:21] No, no, no, no.
+[1:03:21 -> 1:03:22] Stavano...
+[1:03:22 -> 1:03:23] Stavano...
+[1:03:23 -> 1:03:24] Stavano...
+[1:03:24 -> 1:03:25] Stavano...
+[1:03:25 -> 1:03:26] Stavano...
+[1:03:26 -> 1:03:36] Io non sono riuscito a chiedervi voi alla produzione cosa vi interessa del sito, quali
+[1:03:36 -> 1:03:41] sono le pagine che dovete navigare, le funzioni di cui avrete bisogno sul sito.
+[1:03:41 -> 1:03:42] Sul sito di cosa?
+[1:03:42 -> 1:03:45] Sul sito che dobbiamo fare, sul server.
+[1:03:45 -> 1:03:54] Quali sono le attività, cioè che... non lo so, ve lo chiedo in un altro momento.
+[1:03:54 -> 1:03:55] Ci siamo.
+[1:03:55 -> 1:03:56] Eh, lo so.
+[1:03:56 -> 1:03:57] Sì.
+[1:03:57 -> 1:03:58] Il vostro flusso di operazioni, praticamente.
+[1:03:58 -> 1:03:59] Sì.
+[1:03:59 -> 1:04:00] Questa è la prima cosa che abbiamo fatto, l'incontro che abbiamo fatto adesso con voi.
+[1:04:00 -> 1:04:01] E un altro, invece, ok, abbiamo meccanizzato le informazioni.
+[1:04:01 -> 1:04:02] Che immagini c'è che vi date, vi aspettate, cosa vi aspettate a livello di flusso operativo.
+[1:04:02 -> 1:04:03] Eh, quali funzioni avete bisogno, come...
+[1:04:03 -> 1:04:04] Esatto.
+[1:04:04 -> 1:04:05] E con alcuni si parla, ok, va bene, adesso abbiamo capito a grandi linee che cosa metterci
+[1:04:05 -> 1:04:06] dentro, cosa non metterci dentro e altro.
+[1:04:06 -> 1:04:07] Poi...
+[1:04:07 -> 1:04:08] Poi...
+[1:04:08 -> 1:04:09] Poi...
+[1:04:09 -> 1:04:10] Poi...
+[1:04:10 -> 1:04:11] Poi...
+[1:04:11 -> 1:04:12] Poi...
+[1:04:12 -> 1:04:13] Poi...
+[1:04:13 -> 1:04:14] Poi...
+[1:04:14 -> 1:04:15] Poi...
+[1:04:15 -> 1:04:16] Poi...
+[1:04:16 -> 1:04:17] Poi...
+[1:04:17 -> 1:04:18] Poi...
+[1:04:18 -> 1:04:30] Poi pian pianino appena iniziamo a scrivere documentazione riguardo questi incontri,
+[1:04:30 -> 1:04:37] andavamo avanti, ma questa cosa qua la facciamo come abbiamo fatto con lawoman.
+[1:04:37 -> 1:04:44] Un'altra volta, ok, ok.
+[1:04:44 -> 1:04:45] giusto per capire che ci possono essere anche.
+[1:04:45 -> 1:04:46] Dobbiamo...
+[1:04:46 -> 1:04:48] Ci sono delle versioni?

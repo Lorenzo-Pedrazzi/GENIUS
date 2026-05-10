@@ -1,0 +1,219 @@
+@*
+  ContractFocus — versione funzionante: registra pagamento + edit contratto.
+*@
+@inject DateProvider Now
+@inject IContrattiService ContrattiSvc
+
+<div class="eb-focus">
+    <div class="eb-focus__hd">
+        <div>
+            <h2>
+                Contratto @Contratto.Tipo
+                <Tag Kind="@(Contratto.Stato == "attivo" ? "ok" : Contratto.Stato == "in scadenza" ? "warn" : "err")">
+                    @Contratto.Stato
+                </Tag>
+            </h2>
+            <div class="eb-focus__id">
+                ID @Impianto.Id.ToUpperInvariant()-@Contratto.Slug.ToUpperInvariant() · @Cliente.RagSoc · @Impianto.Nome
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px">
+            <Btn Kind="ghost" OnClick="() => _showEdit = true">
+                <IconContent><Icon Name="check" Size="12" /></IconContent>
+                <ChildContent>Modifica</ChildContent>
+            </Btn>
+            @if (!Contratto.Pagato)
+            {
+                <Btn Kind="primary" OnClick="RegistraPagamento">
+                    <IconContent><Icon Name="check" Size="12" /></IconContent>
+                    <ChildContent>Registra pagamento</ChildContent>
+                </Btn>
+            }
+        </div>
+    </div>
+
+    <div class="eb-focus__grid">
+        <div class="eb-focus__cell">
+            <div class="eb-focus__cell-lbl">Stato pagamento</div>
+            <div class="eb-focus__cell-val">
+                <Dot Status="@(Contratto.Pagato ? "ok" : "err")" Size="9" />
+                @(Contratto.Pagato ? " PAGATO" : " NON SALDATO")
+            </div>
+        </div>
+        <div class="eb-focus__cell">
+            <div class="eb-focus__cell-lbl">Importo contratto</div>
+            <div class="eb-focus__cell-val">€ @Contratto.Prezzo.ToString("N0", _it)</div>
+        </div>
+        <div class="eb-focus__cell">
+            <div class="eb-focus__cell-lbl">Data attivazione</div>
+            <div class="eb-focus__cell-val">@Contratto.DataAttivazione.ToString("yyyy-MM-dd")</div>
+        </div>
+        <div class="eb-focus__cell">
+            <div class="eb-focus__cell-lbl">Data scadenza</div>
+            <div class="eb-focus__cell-val">
+                @Contratto.DataScadenza.ToString("yyyy-MM-dd")
+                <small style="@($"color:{(_giorni < 60 ? "var(--warn)" : "var(--fg-3)")};font-weight:400;font-size:10px;margin-left:6px")">
+                    +@_giorni g
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <div class="eb-focus__actions">
+        <Btn Kind="@(Contratto.Pagato ? "ghost" : "primary")" OnClick="OnMail">
+            <IconContent><Icon Name="mail" Size="12" /></IconContent>
+            <ChildContent>Invia sollecito</ChildContent>
+        </Btn>
+        <div class="eb-focus__solleciti">
+            <span>Solleciti inviati:</span>
+            <b>@Contratto.Solleciti</b>
+            <Dot Status="@(Contratto.Solleciti > 0 ? "warn" : "mute")" Size="9" OnClick="OnHist" Title="Storico solleciti" />
+            <Btn Kind="ghost" OnClick="OnHist"><ChildContent>Storico</ChildContent></Btn>
+        </div>
+    </div>
+
+    <div class="eb-focus__chart">
+        <div class="eb-focus__chart-hd">
+            <span>Storico pagamenti · ultimi 12 mesi</span>
+            <span>€ tot @((_bars.Sum() * 400).ToString("N0", _it))</span>
+        </div>
+        <div class="eb-bars">
+            @for (int i = 0; i < _bars.Length; i++)
+            {
+                var v = _bars[i];
+                var warn = i == 7 ? " is-warn" : "";
+                <div class="@($"eb-bar{warn}")" style="@($"height:{v * 7}%")"></div>
+            }
+        </div>
+        <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--fg-3);letter-spacing:.06em;text-transform:uppercase">
+            <span>MAG '25</span><span>APR '26</span>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div style="border:1px solid var(--line);padding:14px 16px">
+            <div class="eb-card__hd"><span>Riferimento amministrativo</span></div>
+            <div style="font-family:var(--mono);font-size:12px;line-height:1.7">
+                <div>Codice cliente · <b>@Cliente.Id.ToUpperInvariant()</b></div>
+                <div>P. IVA · <b>@Cliente.Piva</b></div>
+                <div>Riferente · <b>@Cliente.Referente</b></div>
+                <div>Email · <b>@Cliente.Email</b></div>
+            </div>
+        </div>
+        <div style="border:1px solid var(--line);padding:14px 16px">
+            <div class="eb-card__hd"><span>Termini contrattuali</span></div>
+            <div style="font-family:var(--mono);font-size:12px;line-height:1.7">
+                <div>Pagamento · <b>30gg DF FM</b></div>
+                <div>Modalità · <b>Bonifico SEPA</b></div>
+                <div>IBAN · <b>IT60 X054 2811 1010 0000 0123 456</b></div>
+                <div>Rinnovo · <b>tacito 12 mesi</b></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (_showEdit)
+{
+    <Overlay Open="true" OnClose="() => _showEdit = false" Size="md"
+             Title="@($"Modifica contratto {Contratto.Tipo}")"
+             Subtitle="@($"Impianto {Impianto.Id.ToUpperInvariant()} · {Cliente.RagSoc}")">
+        <ChildContent>
+            <EditForm Model="_draft" OnValidSubmit="SaveEdit">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <Field Label="Stato">
+                        <InputSelect @bind-Value="_draft!.Stato" class="eb-input">
+                            <option>attivo</option>
+                            <option>in scadenza</option>
+                            <option>scaduto</option>
+                            <option>sospeso</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Importo (€)">
+                        <InputNumber @bind-Value="_draft.Prezzo" class="eb-input" />
+                    </Field>
+                    <Field Label="Data attivazione">
+                        <InputDate @bind-Value="_draftAttiv" class="eb-input" />
+                    </Field>
+                    <Field Label="Data scadenza">
+                        <InputDate @bind-Value="_draftScad" class="eb-input" />
+                    </Field>
+                    <Field Label="Pagato">
+                        <InputCheckbox @bind-Value="_draft.Pagato" />
+                    </Field>
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="() => _showEdit = false"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit">
+                        <IconContent><Icon Name="check" Size="12" /></IconContent>
+                        <ChildContent>Salva</ChildContent>
+                    </Btn>
+                </div>
+            </EditForm>
+        </ChildContent>
+    </Overlay>
+}
+
+@code {
+    [Parameter, EditorRequired] public Contratto Contratto { get; set; } = default!;
+    [Parameter, EditorRequired] public Impianto Impianto { get; set; } = default!;
+    [Parameter, EditorRequired] public Cliente Cliente { get; set; } = default!;
+    [Parameter] public EventCallback OnMail { get; set; }
+    [Parameter] public EventCallback OnHist { get; set; }
+    [Parameter] public EventCallback OnContrattoChanged { get; set; }
+
+    private static readonly System.Globalization.CultureInfo _it = new("it-IT");
+    private static readonly int[] _bars = { 3, 5, 7, 4, 8, 6, 9, 5, 7, 8, 11, 6 };
+    private int _giorni;
+
+    private bool _showEdit;
+    private Contratto? _draft;
+    private DateTime _draftAttiv = DateTime.Today;
+    private DateTime _draftScad = DateTime.Today;
+
+    protected override void OnParametersSet()
+    {
+        _giorni = Now.GiorniAScadenza(Contratto.DataScadenza);
+        if (_showEdit && _draft is null) PrepareDraft();
+    }
+
+    private void PrepareDraft()
+    {
+        _draft = new Contratto
+        {
+            Id = Contratto.Id, ImpiantoId = Contratto.ImpiantoId, Slug = Contratto.Slug,
+            Tipo = Contratto.Tipo, Stato = Contratto.Stato, Pagato = Contratto.Pagato,
+            Prezzo = Contratto.Prezzo,
+            DataAttivazione = Contratto.DataAttivazione,
+            DataScadenza = Contratto.DataScadenza,
+            Solleciti = Contratto.Solleciti,
+        };
+        _draftAttiv = Contratto.DataAttivazione.ToDateTime(TimeOnly.MinValue);
+        _draftScad = Contratto.DataScadenza.ToDateTime(TimeOnly.MinValue);
+    }
+
+    protected override void OnInitialized() => PrepareDraft();
+
+    private async Task SaveEdit()
+    {
+        if (_draft is null) return;
+        _draft.DataAttivazione = DateOnly.FromDateTime(_draftAttiv);
+        _draft.DataScadenza = DateOnly.FromDateTime(_draftScad);
+        await ContrattiSvc.UpdateAsync(_draft);
+        // applica al contratto live così la UI si aggiorna immediatamente
+        Contratto.Stato = _draft.Stato;
+        Contratto.Pagato = _draft.Pagato;
+        Contratto.Prezzo = _draft.Prezzo;
+        Contratto.DataAttivazione = _draft.DataAttivazione;
+        Contratto.DataScadenza = _draft.DataScadenza;
+        _showEdit = false;
+        await OnContrattoChanged.InvokeAsync();
+    }
+
+    private async Task RegistraPagamento()
+    {
+        await ContrattiSvc.RegistraPagamentoAsync(Contratto.Id);
+        Contratto.Pagato = true;
+        Contratto.Stato = "attivo";
+        await OnContrattoChanged.InvokeAsync();
+    }
+}

@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: ebatch-pg
+    environment:
+      POSTGRES_USER: ebatch
+      POSTGRES_PASSWORD: ebatch
+      POSTGRES_DB: ebatch
+    ports:
+      # ospite 5433 → container 5432 (per evitare conflitti con Postgres locale)
+      - "5433:5432"
+    volumes:
+      - ebatch-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ebatch -d ebatch"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: ebatch-mail
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI -> http://localhost:8025
+
+  adminer:
+    image: adminer:latest
+    container_name: ebatch-adminer
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8081:8080"   # http://localhost:8081 (server: postgres, user/pwd/db: ebatch)
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+
+volumes:
+  ebatch-pgdata:

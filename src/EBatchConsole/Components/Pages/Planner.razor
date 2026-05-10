@@ -1,0 +1,411 @@
+@page "/planner"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Planner")]
+
+@inject ITicketService TicketSvc
+@inject IClientiService ClientiSvc
+@inject IImpiantiService ImpiantiSvc
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Planner ticket · Teleassist</PageTitle>
+
+<div class="eb-page">
+    <div class="eb-page__inner">
+        <div class="eb-page__hd">
+            <div>
+                <h1>Planner ticket · Teleassist</h1>
+                <p>Frontline ticket di assistenza — risposta, tracciamento e assegnazione (cfr. PDF Produzione).</p>
+            </div>
+            <div class="eb-page__actions">
+                <Btn Kind="primary" OnClick="NewTicket">
+                    <IconContent><Icon Name="plus" Size="12" /></IconContent>
+                    <ChildContent>Nuovo ticket</ChildContent>
+                </Btn>
+            </div>
+        </div>
+
+        <div class="eb-stat-strip">
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Non assegnati</div><div class="eb-stat-strip__val" style="color:var(--err)">@_tickets.Count(t => string.IsNullOrEmpty(t.AssegnatoA) && t.Stato != "completato" && t.Stato != "annullato")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Da completare</div><div class="eb-stat-strip__val" style="color:var(--warn)">@_tickets.Count(t => t.Stato == "da_completare")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">In corso</div><div class="eb-stat-strip__val" style="color:var(--primary)">@_tickets.Count(t => t.Stato == "in_corso")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Completati</div><div class="eb-stat-strip__val" style="color:var(--ok)">@_tickets.Count(t => t.Stato == "completato")</div></div>
+            <div class="eb-stat-strip__cell"><div class="eb-stat-strip__lbl">Ore consuntivate</div><div class="eb-stat-strip__val">@_tickets.Where(t => t.OreUsate.HasValue).Sum(t => t.OreUsate ?? 0).ToString("N1") <small>h</small></div></div>
+        </div>
+
+        <div class="eb-filters">
+            <div class="eb-filters__group">
+                @foreach (var f in new[] { "tutti", "da_completare", "in_corso", "completato" })
+                {
+                    var ff = f;
+                    <button class="@($"eb-filters__btn{(_stato == ff ? " is-active" : "")}")" @onclick="@(() => _stato = ff)">@ff.Replace('_', ' ')</button>
+                }
+            </div>
+            <input class="eb-input" placeholder="cerca per titolo/numero…"
+                   value="@_q" @oninput="e => _q = e.Value?.ToString() ?? string.Empty" style="width:280px" />
+            <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--fg-3)">
+                @Filtered.Count() / @_tickets.Count
+            </span>
+        </div>
+
+        <div class="eb-tbl-wrap">
+            <table class="eb-tbl">
+                <thead><tr>
+                    <th>Numero</th><th>Stato</th><th>Priorità</th><th>Titolo</th>
+                    <th>Cliente / Impianto</th><th>Assegnato a</th><th>Apertura</th>
+                    <th class="eb-tbl__num">Ore prev.</th><th class="eb-tbl__num">Ore usate</th><th></th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var t in Filtered)
+                    {
+                        var cl = _clienti.FirstOrDefault(c => c.Id == t.ClienteId);
+                        var tt = t;
+                        <tr>
+                            <td><b class="eb-mono">@t.Numero</b></td>
+                            <td>
+                                <Pill Kind="@(t.Stato switch { "completato" => "ok", "in_corso" => "default", _ => "warn" })">
+                                    @t.Stato.Replace('_', ' ')
+                                </Pill>
+                            </td>
+                            <td>@PrioLabel(t.Priorita)</td>
+                            <td><b>@t.Titolo</b><div style="font-size:10.5px;color:var(--fg-3)">@t.Descrizione</div></td>
+                            <td>@cl?.RagSoc <small style="color:var(--fg-3)">@t.ImpiantoId</small></td>
+                            <td>@(t.AssegnatoA ?? "—")</td>
+                            <td>@t.Ts.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="eb-tbl__num">@(t.OrePreviste?.ToString() ?? "—")</td>
+                            <td class="eb-tbl__num">@(t.OreUsate?.ToString("N1") ?? "—")</td>
+                            <td>
+                                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                                    @if (t.Stato == "da_completare")
+                                    {
+                                        @if (string.IsNullOrEmpty(t.AssegnatoA))
+                                        {
+                                            <Btn Kind="ghost" OnClick="@(() => OpenAssegna(tt))"><ChildContent>Assegna</ChildContent></Btn>
+                                        }
+                                        <Btn Kind="ghost" OnClick="@(() => Take(tt))"><ChildContent>Prendi in carico</ChildContent></Btn>
+                                    }
+                                    @if (t.Stato == "in_corso")
+                                    {
+                                        @if (t.TimerInCorso)
+                                        {
+                                            <Btn Kind="primary" OnClick="@(() => TimerStop(tt))"><ChildContent>⏸ Stop timer</ChildContent></Btn>
+                                        }
+                                        else
+                                        {
+                                            <Btn Kind="ghost" OnClick="@(() => TimerStart(tt))"><ChildContent>▶ Avvia timer</ChildContent></Btn>
+                                        }
+                                        <Btn Kind="ghost" OnClick="@(() => OpenAssegna(tt))"><ChildContent>Riassegna</ChildContent></Btn>
+                                        <Btn Kind="primary" OnClick="@(() => Complete(tt))"><ChildContent>Completa</ChildContent></Btn>
+                                    }
+                                    <Btn Kind="ghost" OnClick="@(() => Edit(tt))"><ChildContent>Modifica</ChildContent></Btn>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<Overlay Open="_showForm" OnClose="Cancel" Size="md"
+         Title="@(_editing?.Id == 0 ? "Nuovo ticket" : $"Modifica ticket {_editing?.Numero}")">
+    <ChildContent>
+        @if (_editing is not null)
+        {
+            <EditForm Model="_editing" OnValidSubmit="Save">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                    <Field Label="Cliente">
+                        <InputSelect @bind-Value="_editing.ClienteId" class="eb-input">
+                            <option value="">— seleziona —</option>
+                            @foreach (var c in _clienti)
+                            {
+                                <option value="@c.Id">@c.RagSoc</option>
+                            }
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Impianto (opzionale)">
+                        <InputSelect @bind-Value="_editing.ImpiantoId" class="eb-input">
+                            <option value="">—</option>
+                            @foreach (var i in _impianti.Where(x => string.IsNullOrEmpty(_editing!.ClienteId) || x.ClienteId == _editing!.ClienteId))
+                            {
+                                <option value="@i.Id">@i.Id · @i.Nome</option>
+                            }
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Priorità">
+                        <InputSelect @bind-Value="_editing.Priorita" class="eb-input">
+                            <option value="1">1 — bassa</option>
+                            <option value="2">2 — normale</option>
+                            <option value="3">3 — alta</option>
+                            <option value="4">4 — critica</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Ore previste">
+                        <InputNumber @bind-Value="_editing.OrePreviste" class="eb-input" />
+                    </Field>
+                    <Field Label="Stato">
+                        <InputSelect @bind-Value="_editing.Stato" class="eb-input">
+                            <option value="da_completare">da completare</option>
+                            <option value="in_corso">in corso</option>
+                            <option value="completato">completato</option>
+                            <option value="annullato">annullato</option>
+                        </InputSelect>
+                    </Field>
+                    <Field Label="Assegnato a">
+                        <InputText @bind-Value="_editing.AssegnatoA" class="eb-input" placeholder="username" />
+                    </Field>
+                </div>
+                <div style="margin-top:14px">
+                    <Field Label="Titolo">
+                        <InputText @bind-Value="_editing.Titolo" class="eb-input" />
+                    </Field>
+                </div>
+                <div style="margin-top:14px">
+                    <Field Label="Descrizione">
+                        <InputText @bind-Value="_editing.Descrizione" class="eb-input" />
+                    </Field>
+                </div>
+                <div style="margin-top:14px">
+                    <Field Label="Motivo / causale richiesta cliente">
+                        <InputText @bind-Value="_editing.Motivo" class="eb-input" placeholder="es. allarme bilancia inerti" />
+                    </Field>
+                </div>
+                @if (!string.IsNullOrEmpty(_saveError))
+                {
+                    <div class="eb-field__err" style="margin-top:12px;padding:10px;background:rgba(220,38,38,.1);border:1px solid var(--err);border-radius:var(--r-md)">
+                        @_saveError
+                        <div style="margin-top:8px">
+                            <Btn Kind="ghost" OnClick="SaveForzato"><ChildContent>Apri comunque (contratto fuori scadenza)</ChildContent></Btn>
+                        </div>
+                    </div>
+                }
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                    <Btn Kind="ghost" OnClick="Cancel"><ChildContent>Annulla</ChildContent></Btn>
+                    <Btn Kind="primary" Type="submit">
+                        <IconContent><Icon Name="check" Size="12" /></IconContent>
+                        <ChildContent>Salva</ChildContent>
+                    </Btn>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showAssegna" OnClose="() => _showAssegna = false" Size="sm" Title="Assegna ticket">
+    <ChildContent>
+        @if (_toAssegna is not null)
+        {
+            <p>Ticket <b>@_toAssegna.Numero</b> · stato attuale <b>@_toAssegna.Stato.Replace('_', ' ')</b>.</p>
+            <p style="font-size:11.5px;color:var(--fg-3);margin-bottom:14px">
+                <b>Frontline 3 fasi</b> (PDF Produzione): 1) risposta telefonica → 2) gestione ticket
+                → 3) <b>assegnazione esplicita</b>. La presa in carico avviene quando l'operatore inizia a lavorare.
+            </p>
+            <Field Label="Assegna a (username operatore)">
+                <InputText @bind-Value="_assegnaTo" class="eb-input" placeholder="es. a.ferrari" />
+            </Field>
+            @if (_operatori.Count > 0)
+            {
+                <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+                    @foreach (var o in _operatori)
+                    {
+                        var oo = o;
+                        <button type="button" class="eb-filters__btn" @onclick="@(() => _assegnaTo = oo)">@oo</button>
+                    }
+                </div>
+            }
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                <Btn Kind="ghost" OnClick="() => _showAssegna = false"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="ConfirmAssegna">
+                    <IconContent><Icon Name="check" Size="12" /></IconContent>
+                    <ChildContent>Conferma assegnazione</ChildContent>
+                </Btn>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+<Overlay Open="_showCompleta" OnClose="() => _showCompleta = false" Size="sm" Title="Completa ticket">
+    <ChildContent>
+        @if (_toComplete is not null)
+        {
+            <p>Ticket <b>@_toComplete.Numero</b> — quante ore consuntivare?</p>
+            <Field Label="Ore usate">
+                <InputNumber @bind-Value="_oreUsate" class="eb-input" />
+            </Field>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
+                <Btn Kind="ghost" OnClick="() => _showCompleta = false"><ChildContent>Annulla</ChildContent></Btn>
+                <Btn Kind="primary" OnClick="ConfirmComplete">
+                    <IconContent><Icon Name="check" Size="12" /></IconContent>
+                    <ChildContent>Completa</ChildContent>
+                </Btn>
+            </div>
+        }
+    </ChildContent>
+</Overlay>
+
+@code {
+    private List<Ticket> _tickets = new();
+    private List<Cliente> _clienti = new();
+    private List<Impianto> _impianti = new();
+
+    private string _stato = "tutti", _q = "";
+    private bool _showForm, _showCompleta, _showAssegna;
+    private Ticket? _editing, _toComplete, _toAssegna;
+    private string _assegnaTo = "";
+    private decimal _oreUsate = 1;
+    private string _currentUser = "";
+    private List<string> _operatori = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var s = await AuthState.GetAuthenticationStateAsync();
+        var email = s.User?.Identity?.Name ?? "";
+        _currentUser = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        _tickets = await TicketSvc.AllAsync();
+        _clienti = await ClientiSvc.AllAsync();
+        _impianti = await ImpiantiSvc.AllAsync();
+        _operatori = _tickets
+            .Where(t => !string.IsNullOrEmpty(t.AssegnatoA))
+            .Select(t => t.AssegnatoA!)
+            .Distinct()
+            .OrderBy(s => s)
+            .ToList();
+        if (!_operatori.Contains(_currentUser) && !string.IsNullOrEmpty(_currentUser))
+            _operatori.Insert(0, _currentUser);
+    }
+
+    private IEnumerable<Ticket> Filtered =>
+        _tickets.Where(t =>
+            (_stato == "tutti" || t.Stato == _stato) &&
+            (string.IsNullOrEmpty(_q) ||
+                t.Titolo.Contains(_q, StringComparison.OrdinalIgnoreCase) ||
+                t.Numero.Contains(_q, StringComparison.OrdinalIgnoreCase)));
+
+    private static string PrioLabel(int p) => p switch
+    {
+        1 => "🟢 bassa",
+        2 => "⚪ normale",
+        3 => "🟠 alta",
+        4 => "🔴 critica",
+        _ => p.ToString(),
+    };
+
+    private async Task Take(Ticket t)
+    {
+        await TicketSvc.PrendiInCaricoAsync(t.Id, _currentUser);
+        await Reload();
+    }
+
+    private void OpenAssegna(Ticket t)
+    {
+        _toAssegna = t;
+        _assegnaTo = t.AssegnatoA ?? "";
+        _showAssegna = true;
+    }
+
+    private async Task ConfirmAssegna()
+    {
+        if (_toAssegna is null || string.IsNullOrWhiteSpace(_assegnaTo)) return;
+        await TicketSvc.AssegnaAsync(_toAssegna.Id, _assegnaTo.Trim(), _currentUser);
+        _showAssegna = false; _toAssegna = null;
+        await Reload();
+    }
+
+    private void Complete(Ticket t)
+    {
+        _toComplete = t;
+        _oreUsate = t.OrePreviste ?? 1;
+        _showCompleta = true;
+    }
+
+    private async Task ConfirmComplete()
+    {
+        if (_toComplete is null) return;
+        await TicketSvc.CompletaAsync(_toComplete.Id, _oreUsate);
+        _showCompleta = false; _toComplete = null;
+        await Reload();
+    }
+
+    private void NewTicket()
+    {
+        _editing = new Ticket
+        {
+            Stato = "da_completare", Priorita = 2, ApertoDa = _currentUser,
+            Ts = DateTime.UtcNow,
+        };
+        _showForm = true;
+    }
+
+    private void Edit(Ticket t)
+    {
+        _editing = new Ticket
+        {
+            Id = t.Id, Numero = t.Numero,
+            ClienteId = t.ClienteId, ImpiantoId = t.ImpiantoId,
+            Titolo = t.Titolo, Descrizione = t.Descrizione,
+            Stato = t.Stato, Priorita = t.Priorita,
+            AssegnatoA = t.AssegnatoA, ApertoDa = t.ApertoDa,
+            Ts = t.Ts, PresoInCarico = t.PresoInCarico, Completato = t.Completato,
+            OrePreviste = t.OrePreviste, OreUsate = t.OreUsate,
+        };
+        _showForm = true;
+    }
+
+    private void Cancel() { _showForm = false; _editing = null; _saveError = null; }
+
+    private string? _saveError;
+
+    private async Task Save()
+    {
+        if (_editing is null) return;
+        _saveError = null;
+        try
+        {
+            if (_editing.Id == 0)
+                await TicketSvc.CreateAsync(_editing);
+            else
+                await TicketSvc.UpdateAsync(_editing);
+            _showForm = false; _editing = null;
+            await Reload();
+        }
+        catch (ContrattoMancanteException ex)
+        {
+            _saveError = $"❌ {ex.Message}. Ticket non aperto: serve un contratto di assistenza valido.";
+        }
+    }
+
+    private async Task SaveForzato()
+    {
+        if (_editing is null) return;
+        _saveError = null;
+        try
+        {
+            if (_editing.Id == 0)
+                await TicketSvc.CreateAsync(_editing, ignoraVerificaContratto: true);
+            else
+                await TicketSvc.UpdateAsync(_editing);
+            _showForm = false; _editing = null;
+            await Reload();
+        }
+        catch (Exception ex) { _saveError = ex.Message; }
+    }
+
+    // ── Timer ──
+    private async Task TimerStart(Ticket t)
+    {
+        await TicketSvc.AvviaSessioneAsync(t.Id, _currentUser, "interno");
+        await Reload();
+    }
+
+    private async Task TimerStop(Ticket t)
+    {
+        var s = await TicketSvc.SessioneInCorsoAsync(t.Id);
+        if (s is not null) await TicketSvc.ChiudiSessioneAsync(s.Id);
+        await Reload();
+    }
+}

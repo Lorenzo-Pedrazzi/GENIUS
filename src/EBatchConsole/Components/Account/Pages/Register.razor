@@ -1,0 +1,197 @@
+@page "/Account/Register"
+@layout EBatchConsole.Components.Account.Shared.AuthLayout
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@using EBatchConsole.Data
+@using EBatchConsole.Domain
+
+@inject UserManager<ApplicationUser> UserManager
+@inject IUserStore<ApplicationUser> UserStore
+@inject SignInManager<ApplicationUser> SignInManager
+@inject ILogger<Register> Logger
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Registrazione · EBATCH Console</PageTitle>
+
+<div class="eb-auth">
+    <aside class="eb-auth__panel">
+        <div class="eb-auth__panel-top">
+            <div class="eb-auth__brand">
+                <span class="eb-auth__brand-mark">▣</span>
+                <span class="eb-auth__brand-name">EBATCH · CONSOLE</span>
+            </div>
+            <h1 class="eb-auth__claim">Il <em>controllo remoto</em> dei tuoi impianti, in un unico cruscotto.</h1>
+            <p class="eb-auth__claim-sub">
+                Operazioni, contratti, backup, log e API verso ogni installazione EBATCH —
+                tracciabilità end-to-end dal PLC fino al gestionale.
+            </p>
+        </div>
+        <div class="eb-auth__panel-bot">v3.4.12 · build 8842 · © 2026 Elettrondata S.r.l.</div>
+    </aside>
+
+    <main class="eb-auth__form">
+        <div class="eb-auth__form-inner">
+            <div class="eb-auth__tabs" role="tablist">
+                <a class="eb-auth__tab" role="tab" href="Account/Login">Accesso</a>
+                <a class="eb-auth__tab is-active" role="tab" href="Account/Register">Registrazione</a>
+            </div>
+
+            <h2 class="eb-auth__title">Crea un account</h2>
+            <p class="eb-auth__sub">Necessario codice di invito ricevuto via email.</p>
+
+            @if (identityErrors is not null && identityErrors.Any())
+            {
+                <div class="eb-field__err" style="margin-bottom: 12px">
+                    @string.Join(" · ", identityErrors.Select(e => e.Description))
+                </div>
+            }
+
+            <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register" class="eb-auth__row">
+                <DataAnnotationsValidator />
+                <div class="eb-auth__split">
+                    <Field Label="Nome" Error="@(_ec?.GetValidationMessages(FieldIdentifier.Create(() => Input.Nome)).FirstOrDefault())">
+                        <InputText @bind-Value="Input.Nome" class="eb-input" placeholder="Mario" />
+                    </Field>
+                    <Field Label="Cognome" Error="@(_ec?.GetValidationMessages(FieldIdentifier.Create(() => Input.Cognome)).FirstOrDefault())">
+                        <InputText @bind-Value="Input.Cognome" class="eb-input" placeholder="Rossi" />
+                    </Field>
+                </div>
+                <Field Label="Email aziendale" Error="@(_ec?.GetValidationMessages(FieldIdentifier.Create(() => Input.Email)).FirstOrDefault())">
+                    <InputText @bind-Value="Input.Email" class="eb-input" placeholder="@("m.rossi@elettrondata.it")" />
+                </Field>
+                <Field Label="Azienda / Reparto">
+                    <InputText @bind-Value="Input.Azienda" class="eb-input" placeholder="Elettrondata · Service" />
+                </Field>
+                <Field Label="Ruolo richiesto">
+                    <InputSelect @bind-Value="Input.Ruolo" class="eb-input">
+                        <option>@Ruoli.Tecnico</option>
+                        <option>@Ruoli.Amministrazione</option>
+                        <option>@Ruoli.Commerciale</option>
+                        <option>@Ruoli.Viewer</option>
+                    </InputSelect>
+                </Field>
+                <div class="eb-auth__split">
+                    <Field Label="Password"
+                           Hint="Min. 6 caratteri"
+                           Error="@(_ec?.GetValidationMessages(FieldIdentifier.Create(() => Input.Password)).FirstOrDefault())">
+                        <InputText type="password" @bind-Value="Input.Password" class="eb-input" />
+                    </Field>
+                    <Field Label="Codice invito"
+                           Error="@(_ec?.GetValidationMessages(FieldIdentifier.Create(() => Input.InviteCode)).FirstOrDefault())">
+                        <InputText @bind-Value="Input.InviteCode" class="eb-input" placeholder="EB-XXXX-XXXX" />
+                    </Field>
+                </div>
+                <label class="eb-auth__check">
+                    <InputCheckbox @bind-Value="Input.TwoFa" />
+                    Abilita 2FA via app autenticatrice (consigliato)
+                </label>
+                <label class="eb-auth__check">
+                    <InputCheckbox @bind-Value="Input.Accept" />
+                    Accetto i termini e l'informativa privacy
+                </label>
+                @if (_ec?.GetValidationMessages(FieldIdentifier.Create(() => Input.Accept)).FirstOrDefault() is string acceptErr && !string.IsNullOrEmpty(acceptErr))
+                {
+                    <span class="eb-field__err">@acceptErr</span>
+                }
+                <Btn Kind="primary" Type="submit" Full="true">
+                    <IconContent><Icon Name="arrow" Size="13" /></IconContent>
+                    <ChildContent>Richiedi accesso</ChildContent>
+                </Btn>
+            </EditForm>
+
+            <div class="eb-auth__foot">
+                <span>HTTPS · TLS 1.3 · ISO 27001</span>
+                <span>@("support@elettrondata.it")</span>
+            </div>
+        </div>
+    </main>
+</div>
+
+@code {
+    private IEnumerable<IdentityError>? identityErrors;
+    private EditContext? _ec;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    /// <summary>Codici invito accettati (in produzione: tabella DB / token).</summary>
+    private static readonly HashSet<string> ValidInvites = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "EB-DEMO-2026", "EB-TECH-001", "EB-COMM-ALPHA"
+    };
+
+    protected override void OnInitialized()
+    {
+        Input ??= new();
+        _ec = new EditContext(Input);
+    }
+
+    private async Task RegisterUser(EditContext editContext)
+    {
+        if (!ValidInvites.Contains(Input.InviteCode))
+        {
+            identityErrors = new[] { new IdentityError { Description = "Codice di invito non valido" } };
+            return;
+        }
+
+        var user = new ApplicationUser
+        {
+            UserName = Input.Email,
+            Email = Input.Email,
+            EmailConfirmed = true,
+            DisplayName = $"{Input.Nome} {Input.Cognome}".Trim(),
+            Ruolo = Input.Ruolo,
+            Stato = "attivo",
+        };
+
+        await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
+        var emailStore = (IUserEmailStore<ApplicationUser>)UserStore;
+        await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
+
+        var result = await UserManager.CreateAsync(user, Input.Password);
+        if (!result.Succeeded)
+        {
+            identityErrors = result.Errors;
+            return;
+        }
+        await UserManager.AddToRoleAsync(user, Input.Ruolo);
+
+        Logger.LogInformation("Nuovo utente registrato: {Email}", Input.Email);
+        await SignInManager.SignInAsync(user, isPersistent: false);
+        RedirectManager.RedirectTo(ReturnUrl);
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Richiesto")]
+        public string Nome { get; set; } = "";
+
+        [Required(ErrorMessage = "Richiesto")]
+        public string Cognome { get; set; } = "";
+
+        [Required(ErrorMessage = "Email richiesta")]
+        [EmailAddress(ErrorMessage = "Email non valida")]
+        public string Email { get; set; } = "";
+
+        public string Azienda { get; set; } = "";
+
+        public string Ruolo { get; set; } = Ruoli.Tecnico;
+
+        [Required(ErrorMessage = "Password richiesta")]
+        [StringLength(100, MinimumLength = 6, ErrorMessage = "Min. 6 caratteri")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = "";
+
+        [Required(ErrorMessage = "Codice di invito richiesto")]
+        public string InviteCode { get; set; } = "";
+
+        public bool TwoFa { get; set; } = true;
+
+        [Range(typeof(bool), "true", "true", ErrorMessage = "Accetta i termini per procedere")]
+        public bool Accept { get; set; }
+    }
+}
